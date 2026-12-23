@@ -1,0 +1,218 @@
+{
+  "$schema": "hx-ui-tokens/1",
+  "components": {
+    "alert": {
+      "variant": [
+        "default",
+        "info",
+        "success",
+        "warning",
+        "destructive"
+      ],
+      "default": {
+        "variant": "default"
+      }
+    },
+    "badge": {
+      "variant": [
+        "default",
+        "secondary",
+        "destructive",
+        "outline",
+        "ghost",
+        "link"
+      ],
+      "default": {
+        "variant": "default"
+      }
+    },
+    "button": {
+      "variant": [
+        "default",
+        "destructive",
+        "outline",
+        "secondary",
+        "ghost",
+        "link",
+        "shimmer"
+      ],
+      "size": [
+        "default",
+        "xs",
+        "sm",
+        "lg",
+        "icon",
+        "icon-xs",
+        "icon-sm",
+        "icon-lg"
+      ],
+      "default": {
+        "variant": "default",
+        "size": "default"
+      }
+    },
+    "chip": {
+      "size": [
+        "sm",
+        "default"
+      ],
+      "variant": [
+        "soft",
+        "outline",
+        "solid"
+      ],
+      "default": {
+        "size": "default",
+        "variant": "soft"
+      }
+    },
+    "field": {
+      "variant": [
+        "default",
+        "muted",
+        "ghost"
+      ],
+      "size": [
+        "sm",
+        "default",
+        "lg"
+      ],
+      "multiline": [
+        "true",
+        "false"
+      ],
+      "default": {
+        "variant": "default",
+        "size": "default"
+      }
+    },
+    "area": {
+      "size": [
+        "sm",
+        "default",
+        "lg"
+      ],
+      "default": {
+        "size": "default"
+      }
+    },
+    "empty": {
+      "size": [
+        "page",
+        "compact"
+      ],
+      "variant": [
+        "default",
+        "outline",
+        "muted"
+      ],
+      "animate": [
+        "none",
+        "fade",
+        "rise",
+        "pop"
+      ],
+      "default": {
+        "size": "page",
+        "variant": "default",
+        "animate": "fade"
+      }
+    },
+    "media": {
+      "variant": [
+        "default",
+        "icon",
+        "image"
+      ],
+      "default": {
+        "variant": "default"
+      }
+    },
+    "input": {
+      "size": [
+        "sm",
+        "default",
+        "lg"
+      ],
+      "default": {
+        "size": "default"
+      }
+    },
+    "item": {
+      "size": [
+        "sm",
+        "default",
+        "lg"
+      ],
+      "variant": [
+        "default",
+        "outline",
+        "muted"
+      ],
+      "default": {
+        "size": "default",
+        "variant": "default"
+      }
+    },
+    "track": {
+      "size": [
+        "sm",
+        "default",
+        "lg"
+      ],
+      "default": {
+        "size": "default"
+      }
+    },
+    "sidebarMenuButton": {
+      "variant": [
+        "default",
+        "outline"
+      ],
+      "size": [
+        "default",
+        "sm",
+        "lg",
+        "md"
+      ],
+      "default": {
+        "variant": "default",
+        "size": "default"
+      }
+    },
+    "tabsList": {
+      "variant": [
+        "default",
+        "line"
+      ],
+      "default": {
+        "variant": "default"
+      }
+    },
+    "toggle": {
+      "variant": [
+        "default",
+        "outline"
+      ],
+      "size": [
+        "default",
+        "sm",
+        "lg"
+      ],
+      "default": {
+        "variant": "default",
+        "size": "default"
+      }
+    },
+    "row": {
+      "density": [
+        "compact",
+        "default",
+        "comfortable"
+      ],
+      "default": {
+        "density": "default"
+      }
+    }
+  }
+}
