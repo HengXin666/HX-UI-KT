@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp 画布, 安全区 66dp: 三块抬高的面 (底 / 卡 / 浮层) + 靛色主操作点 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#232328" android:pathData="M33,33h30a8,8 0,0 1,8 8v30a8,8 0,0 1,-8 8h-30a8,8 0,0 1,-8 -8v-30a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#F4F4F5" android:pathData="M41,41h30a8,8 0,0 1,8 8v22a8,8 0,0 1,-8 8h-30a8,8 0,0 1,-8 -8v-22a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#8B8DF9" android:pathData="M63,58m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    <path android:fillColor="#0B0B0D" android:pathData="M41,50h14v3h-14z M41,57h10v3h-10z" />
+</vector>

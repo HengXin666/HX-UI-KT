@@ -22,4 +22,6 @@ rootProject.name = "HX-UI-KT"
 
 // -PdesktopOnly=true: 只构建桌面目标和画廊, 不需要安卓 SDK
 val desktopOnly = providers.gradleProperty("desktopOnly").orNull == "true"
-include(":hx-ui-kt", ":gallery")
+include(":hx-ui-kt", ":preview-ui", ":gallery")
+// 安卓预览端 (可安装的 app), 要安卓 SDK
+if (!desktopOnly) include(":preview")

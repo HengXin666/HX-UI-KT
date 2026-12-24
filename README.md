@@ -35,6 +35,7 @@ HxTheme(appearance, overrides = HxSkin(myLight, myDark)) { ... }
 | 目录 | 内容 |
 |---|---|
 | `hx-ui-kt/` | 库 (KMP: `androidTarget` + `jvm("desktop")`) |
+| `preview-ui/` `preview/` | 安卓预览端: 组件, 令牌, 动效都能点开体验。`./gradlew :preview:assembleRelease` 出可安装包; 各页截图 `:gallery:previewShots` (桌面按手机尺寸画同一份页面) |
 | `gallery/` | 桌面画廊: `./gradlew :gallery:run -PdesktopOnly=true`; 截图 `:gallery:screenshots` |
 | `tokens/` | 锁定版本的 HX-UI 令牌副本 (`hx-ui.lock.json` + `hx-ui-2.27.0/`) |
 | `tools/` | `gen-tokens.mjs` (由令牌副本生成 `HxUiTokens.kt` `HxVariants.kt`, `--check` 核对), `check-boundary.mjs` (库不引用使用方代码) |
