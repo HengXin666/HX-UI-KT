@@ -88,7 +88,39 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 
 不做: 光效, 呼吸, 空闲时循环动画 (加载转圈除外)。
 
-## 8. 落地顺序
+## 8. 权限 (#7)
+
+申请, 状态, 说明与引导, 跳设置都在库里, 界面只用库里的件 (`KitNotice` + `HxButton`)。库的清单不声明任何权限, 使用方在自己的清单里声明要用的那几项。
+
+```kotlin
+val camera = rememberHxPermission(HxPermission.Camera) { status -> /* 系统窗关掉后的结果 */ }
+camera.status          // NotAsked / Granted / Denied / PermanentlyDenied, 回到前台自动重查
+camera.request()       // 弹系统申请窗; 永久被拒时改为打开设置
+camera.openSettings()  // 本应用详情页; 只有通知时打开通知设置
+
+HxPermissionGate(camera) { Scanner() }               // 没权限时画说明 / 引导卡, 授权后画内容
+HxPermissionPrompt(camera, rationale = "扫码要用相机。")  // 只要那张卡, 自己摆
+val media = rememberHxPermissions(listOf(HxPermission.Camera, HxPermission.Microphone))  // 一组一次申请
+```
+
+| 状态 | 判定 (安卓) | 卡片 |
+| --- | --- | --- |
+| 未询问 | 没授予, 库没记过 "问过" | 说明 + 去授权 |
+| 被拒 | 问过, `shouldShowRequestPermissionRationale` 为真 | 说明 + 再试一次 |
+| 永久被拒 | 问过, 系统不再建议说明 | 去系统设置打开, 回来自动生效 |
+| 已授权 | 授予 (定位粗略, 相册部分照片也算) | Gate 画内容 |
+
+| 封装 | 清单权限 |
+| --- | --- |
+| 通知 | 13+ `POST_NOTIFICATIONS`; 以下按 `areNotificationsEnabled`, 关了只能去设置 |
+| 相机 / 麦克风 | `CAMERA` / `RECORD_AUDIO` |
+| 相册 | 14+ `READ_MEDIA_IMAGES` + `READ_MEDIA_VISUAL_USER_SELECTED`; 13 `READ_MEDIA_IMAGES`; 以下 `READ_EXTERNAL_STORAGE` |
+| 定位 | `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` |
+| 通讯录 / 日历 | `READ_CONTACTS` / `READ_CALENDAR` + `WRITE_CALENDAR` |
+
+桌面没有运行时权限, 恒为已授权, 同一份代码两端能编。不做: 后台定位, 悬浮窗, 精确闹钟这类要特殊入口的权限, iOS。
+
+## 9. 落地顺序
 
 1. 令牌: `HxKt.kt` (中性阶与品牌两档) 接进 `tokensOf`, `Appearance.kt` 选皮; 琉璃件没有壁纸时按档铺实色并描发丝边 (`liuliSolid`), 品牌微光改由 `AioaColors.glow` 控制 (HX-UI-KT 为 0)。
 2. 定稿截图: `HxKtShotTest` 出首页, 新建, 切换项目, 群聊, 信息, 我 六屏 x 两档品牌色。

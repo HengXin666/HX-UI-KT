@@ -7,6 +7,6 @@ plugins {
 kotlin { jvmToolchain(17) }
 
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:${providers.gradleProperty("hxVersion").orElse("0.1.0").get()}")
+    implementation("io.github.hengxin666:hx-ui-kt:${providers.gradleProperty("hxVersion").orElse("0.2.0").get()}")
     implementation(compose.desktop.currentOs)
 }
