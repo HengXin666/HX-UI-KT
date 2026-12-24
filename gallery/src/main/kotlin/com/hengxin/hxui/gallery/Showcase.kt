@@ -40,7 +40,7 @@ fun Showcase(look: Look) {
             Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("HX-UI-KT 0.2.0", c.text, 22, weight = FontWeight.SemiBold)
+            Text("HX-UI-KT 0.3.0", c.text, 22, weight = FontWeight.SemiBold)
             Text("Look: ${look.name}", c.textSecondary, 13)
             SectionTitle("按钮")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

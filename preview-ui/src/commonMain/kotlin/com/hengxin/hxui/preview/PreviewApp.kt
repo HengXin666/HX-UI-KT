@@ -38,6 +38,7 @@ sealed class Route(override val depth: Int) : KitDepth {
     data object Motion : Route(1)
     data object Permissions : Route(1)
     data object About : Route(1)
+    data object Notify : Route(1)
 }
 
 /** 导航栈与外观开关; 安卓壳把系统返回接到 [pop]。 */
@@ -50,6 +51,15 @@ class PreviewState(start: List<Route> = listOf(Route.Home), look: Look = Look.In
     val canPop: Boolean get() = stack.size > 1
     fun push(r: Route) { stack = stack + r }
     fun pop() { if (canPop) stack = stack.dropLast(1) }
+
+    /** 从系统通知点进来时带的路由 (安卓壳写入), 通知页顶上显示。 */
+    var arrived by mutableStateOf<String?>(null)
+
+    /** 通知点击回来: 记下路由并停在通知页。 */
+    fun arrive(route: String) {
+        arrived = route
+        stack = listOf(Route.Home, Route.Notify)
+    }
 }
 
 @Composable
@@ -66,6 +76,7 @@ fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
                         Route.Motion -> MotionPage(state::pop)
                         Route.Permissions -> PermissionsPage(state::pop)
                         Route.About -> AboutPage(state::pop)
+                        Route.Notify -> NotifyPage(state)
                     }
                 }
                 KitToastHost()
@@ -77,7 +88,7 @@ fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
 @Composable
 private fun HomePage(state: PreviewState) {
     val c = Aioa.colors
-    PageFrame("HX-UI-KT", onBack = null, sub = "v0.2.0 预览", gap = 24.dp) {
+    PageFrame("HX-UI-KT", onBack = null, sub = "v0.3.0 预览", gap = 24.dp) {
         Column(Modifier.hxAppear(0).padding(top = 8.dp)) {
             Text("组件, 令牌, 动效", c.text, 28, weight = FontWeight.SemiBold, maxLines = 2)
             Text("HX-UI 的 Compose 实现, 令牌锁定 HX-UI ${HxUi.VERSION}。点开每一项都能上手摸。", c.textSecondary, 15, maxLines = 3)
@@ -101,6 +112,7 @@ private fun HomePage(state: PreviewState) {
                 Entry("palette", "令牌", "颜色, 圆角, 字号, 间距", null) { state.push(Route.Tokens) }
                 Entry("activity", "动效", "六档弹簧, 淡入, 按下, 转场", null) { state.push(Route.Motion) }
                 Entry("shield-check", "权限", "申请, 状态, 被拒引导, 跳设置", "${HxPermission.entries.size} 项") { state.push(Route.Permissions) }
+                Entry("bell", "通知", "渠道, 五种样式, 分组, 跳转, 权限引导", null) { state.push(Route.Notify) }
                 Entry("file-text", "关于", "引用方式与版本", null) { state.push(Route.About) }
             }
         }
@@ -127,7 +139,7 @@ private fun AboutPage(onBack: () -> Unit) {
     PageFrame("关于", onBack = onBack) {
         KitFacts(
             listOf(
-                KitFact("库", "io.github.hengxin666:hx-ui-kt:0.2.0"),
+                KitFact("库", "io.github.hengxin666:hx-ui-kt:0.3.0"),
                 KitFact("令牌", "HX-UI ${HxUi.VERSION} · ${HxUi.SKIN}"),
                 KitFact("目标", "Android 8.0+ / 桌面 JVM"),
                 KitFact("许可", "Apache-2.0"),
@@ -141,7 +153,7 @@ private fun AboutPage(onBack: () -> Unit) {
             maven("https://hengxin666.github.io/HX-UI-KT/maven")
 
             // build.gradle.kts
-            implementation("io.github.hengxin666:hx-ui-kt:0.2.0")
+            implementation("io.github.hengxin666:hx-ui-kt:0.3.0")
 
             HxTheme(Appearance(dark = true, kt = HxKtSkin.Ink)) {
                 HxButton("OK", onClick = {})

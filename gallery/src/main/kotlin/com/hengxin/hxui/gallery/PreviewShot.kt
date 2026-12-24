@@ -32,6 +32,7 @@ fun main(args: Array<String>) {
         add("motion" to (listOf(Route.Home, Route.Motion) to Look.Ink))
         add("permissions" to (listOf(Route.Home, Route.Permissions) to Look.Ink))
         add("permissions-light" to (listOf(Route.Home, Route.Permissions) to Look.Light))
+        add("notify" to (listOf(Route.Home, Route.Notify) to Look.Ink))
     }
     for ((name, spec) in shots) {
         val (stack, look) = spec
