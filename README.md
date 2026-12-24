@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.1.0")
+    implementation("io.github.hengxin666:hx-ui-kt:0.2.0")
 }
 ```
 

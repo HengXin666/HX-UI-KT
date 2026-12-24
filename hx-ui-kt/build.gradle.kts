@@ -36,6 +36,15 @@ kotlin {
             // 壁纸取色: Material Color Utilities 的 Kotlin 多平台版
             implementation(libs.materialkolor.mcu)
         }
+        commonTest.dependencies { implementation(kotlin("test")) }
+        // 权限管理 (#7) 的安卓实现: 申请窗, 状态查询, 回前台重查
+        if (!desktopOnly) {
+            androidMain.dependencies {
+                implementation(libs.androidx.activity.compose)
+                implementation(libs.androidx.core.ktx)
+                implementation(libs.androidx.lifecycle.runtime.compose)
+            }
+        }
     }
 }
 
