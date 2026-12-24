@@ -35,13 +35,23 @@ jobs:
       - name: 编译库 (安卓 + 桌面) 并发布到本地目录
         run: ./gradlew :hx-ui-kt:assemble :hx-ui-kt:publishAllPublicationsToPagesRepository --no-daemon --stacktrace
       - name: 画廊截图
-        run: ./gradlew :gallery:screenshots --no-daemon
+        run: ./gradlew :gallery:screenshots :gallery:previewShots --no-daemon
+      - name: 安卓预览端安装包
+        run: ./gradlew :preview:assembleRelease --no-daemon
       - name: 空白工程从本地目录解析
         run: ./gradlew -p tools/consumer-smoke compileKotlin -PhxRepo=file://$GITHUB_WORKSPACE/build/maven --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
           path: gallery/build/screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-shots
+          path: gallery/build/preview-shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hx-ui-kt-preview-apk
+          path: preview/build/outputs/apk/release/preview-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: maven

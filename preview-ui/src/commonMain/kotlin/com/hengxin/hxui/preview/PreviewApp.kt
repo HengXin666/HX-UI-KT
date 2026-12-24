@@ -1,0 +1,153 @@
+package com.hengxin.hxui.preview
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.hengxin.hxui.*
+
+/** 预览端能切的外观: HX-UI-KT 两档品牌色 (规范只做深色), 再加 HX-UI 本身的暗与亮。 */
+enum class Look(val label: String, val appearance: Appearance) {
+    Ink("Ink", Appearance(dark = true, kt = HxKtSkin.Ink)),
+    Indigo("Indigo", Appearance(dark = true, kt = HxKtSkin.Indigo)),
+    Dark("HX-UI 暗", Appearance(dark = true)),
+    Light("HX-UI 亮", Appearance(dark = false)),
+}
+
+/** 一屏界面。深度决定 KitPages 推入还是返回。 */
+sealed class Route(override val depth: Int) : KitDepth {
+    data object Home : Route(0)
+    data object Components : Route(1)
+    data class Category(val group: Group) : Route(2)
+    data object Tokens : Route(1)
+    data object Motion : Route(1)
+    data object About : Route(1)
+}
+
+/** 导航栈与外观开关; 安卓壳把系统返回接到 [pop]。 */
+class PreviewState(start: List<Route> = listOf(Route.Home), look: Look = Look.Ink) {
+    var stack by mutableStateOf(start)
+        private set
+    var look by mutableStateOf(look)
+    var still by mutableStateOf(false)
+    val top: Route get() = stack.last()
+    val canPop: Boolean get() = stack.size > 1
+    fun push(r: Route) { stack = stack + r }
+    fun pop() { if (canPop) stack = stack.dropLast(1) }
+}
+
+@Composable
+fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
+    HxTheme(state.look.appearance) {
+        CompositionLocalProvider(LocalReduceMotion provides state.still) {
+            Box(Modifier.fillMaxSize().background(Aioa.colors.page).windowInsetsPadding(WindowInsets.safeDrawing)) {
+                KitPages(state.top, Modifier.fillMaxSize()) { route ->
+                    when (route) {
+                        Route.Home -> HomePage(state)
+                        Route.Components -> ComponentsPage(state)
+                        is Route.Category -> CategoryPage(route.group, state::pop)
+                        Route.Tokens -> TokensPage(state::pop)
+                        Route.Motion -> MotionPage(state::pop)
+                        Route.About -> AboutPage(state::pop)
+                    }
+                }
+                KitToastHost()
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomePage(state: PreviewState) {
+    val c = Aioa.colors
+    PageFrame("HX-UI-KT", onBack = null, sub = "v0.1.0 预览", gap = 24.dp) {
+        Column(Modifier.hxAppear(0).padding(top = 8.dp)) {
+            Text("组件, 令牌, 动效", c.text, 28, weight = FontWeight.SemiBold, maxLines = 2)
+            Text("HX-UI 的 Compose 实现, 令牌锁定 HX-UI ${HxUi.VERSION}。点开每一项都能上手摸。", c.textSecondary, 15, maxLines = 3)
+            HxButton("开始体验", onClick = { state.push(Route.Components) }, modifier = Modifier.padding(top = 16.dp), icon = "play")
+        }
+        KitStats(
+            listOf(KitStat("${Group.entries.size}", "组件分类"), KitStat("${Group.entries.sumOf { it.count }}", "库件"), KitStat("6", "弹簧档")),
+            Modifier.hxAppear(1),
+        )
+        Column(Modifier.hxAppear(2)) {
+            SectionTitle("外观", top = 0.dp)
+            Tabs(Look.entries.map { TabItem(it.name, it.label) }, state.look.name, { id -> state.look = Look.valueOf(id) }, Modifier.fillMaxWidth())
+            KitRowGroup(Modifier.padding(top = 12.dp)) {
+                KitRow("减弱动态效果", sub = "打开后所有动效直接落到终态", end = { FlatSwitch(state.still, onChange = { state.still = it }) }, onClick = { state.still = !state.still })
+            }
+        }
+        Column(Modifier.hxAppear(3)) {
+            SectionTitle("浏览", top = 0.dp)
+            KitRowGroup {
+                Entry("puzzle", "组件", "按钮, 表单, 列表, 浮层, 图表 …", "${Group.entries.size} 类") { state.push(Route.Components) }
+                Entry("palette", "令牌", "颜色, 圆角, 字号, 间距", null) { state.push(Route.Tokens) }
+                Entry("activity", "动效", "六档弹簧, 淡入, 按下, 转场", null) { state.push(Route.Motion) }
+                Entry("file-text", "关于", "引用方式与版本", null) { state.push(Route.About) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Entry(icon: String, title: String, sub: String, value: String?, onClick: () -> Unit) {
+    KitRow(title, sub = sub, value = value, lead = { GlassGlyph(icon) }, end = { MetaChevron() }, onClick = onClick)
+}
+
+@Composable
+private fun ComponentsPage(state: PreviewState) {
+    PageFrame("组件", onBack = state::pop, sub = "${Group.entries.sumOf { it.count }} 件, 都能点") {
+        KitRowGroup(Modifier.hxAppear(0)) {
+            Group.entries.forEach { g -> Entry(g.icon, g.title, g.sub, "${g.count}") { state.push(Route.Category(g)) } }
+        }
+    }
+}
+
+@Composable
+private fun AboutPage(onBack: () -> Unit) {
+    val c = Aioa.colors
+    PageFrame("关于", onBack = onBack) {
+        KitFacts(
+            listOf(
+                KitFact("库", "io.github.hengxin666:hx-ui-kt:0.1.0"),
+                KitFact("令牌", "HX-UI ${HxUi.VERSION} · ${HxUi.SKIN}"),
+                KitFact("目标", "Android 8.0+ / 桌面 JVM"),
+                KitFact("许可", "Apache-2.0"),
+            ),
+            Modifier.hxAppear(0),
+        )
+        SectionTitle("引用")
+        CodeBlock(
+            """
+            // settings.gradle.kts
+            maven("https://hengxin666.github.io/HX-UI-KT/maven")
+
+            // build.gradle.kts
+            implementation("io.github.hengxin666:hx-ui-kt:0.1.0")
+
+            HxTheme(Appearance(dark = true, kt = HxKtSkin.Ink)) {
+                HxButton("OK", onClick = {})
+            }
+            """.trimIndent(),
+            Modifier.hxAppear(1),
+            title = "Kotlin",
+            language = "kotlin",
+        )
+        Row(Modifier.hxAppear(2)) { Text("本预览端的页面也只用库里的件拼成。", c.textSecondary, 13, maxLines = 2) }
+    }
+}
