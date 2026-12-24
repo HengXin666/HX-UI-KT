@@ -248,7 +248,7 @@ private fun OverlaysDemo() {
         }
     }
     Demo(4, "复制") {
-        KitCopy("io.github.hengxin666:hx-ui-kt:0.1.0", label = "坐标", field = true, onCopied = { toast("已复制") })
+        KitCopy("io.github.hengxin666:hx-ui-kt:0.3.0", label = "坐标", field = true, onCopied = { toast("已复制") })
     }
     if (sheet) Sheet({ sheet = false }) {
         SheetHeader("新建")
@@ -363,7 +363,7 @@ private fun DataDemo() {
     }
     Demo(2, "指标与事实") {
         KitStats(listOf(KitStat("12", "在线"), KitStat("3", "告警", KitTone.Warning), KitStat("0", "宕机", KitTone.Success)))
-        KitFacts(listOf(KitFact("版本", "0.1.0"), KitFact("令牌", "HX-UI ${HxUi.VERSION}"), KitFact("状态", "已发布", KitTone.Success)))
+        KitFacts(listOf(KitFact("版本", "0.3.0"), KitFact("令牌", "HX-UI ${HxUi.VERSION}"), KitFact("状态", "已发布", KitTone.Success)))
     }
     Demo(3, "表格") {
         KitTable(listOf("组件", "状态", "动效"), listOf(listOf("HxButton", "完成", "press"), listOf("Sheet", "完成", "page"), listOf("KitRow", "完成", "press + color")))

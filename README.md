@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.2.0")
+    implementation("io.github.hengxin666:hx-ui-kt:0.3.0")
 }
 ```
 
@@ -28,6 +28,30 @@ HxTheme(Appearance(dark = true)) { HxButton("OK", onClick = {}) }
 HxTheme(appearance, overrides = HxSkin(myLight, myDark)) { ... }
 ```
 
+### 系统通知 (安卓, 0.3.0 起)
+
+渠道, 五种样式 (普通 / 大文本 / 大图 / 进度 / 带按钮), 重要程度与分组, 点击跳转, 权限前置检查与引导。使用方在清单里声明 `POST_NOTIFICATIONS` (库不声明权限), 运行时权限走库的权限管理 (`HxPermission.Notifications`); 自带单色小图标。
+
+```kotlin
+val n = rememberHxNotifier()                 // 服务 / Worker 里: HxNotify.of(context)
+HxNotifyGate(n)                               // 没权限 / 被关时的提示卡, 开了就不画
+n.channels(
+    HxChannel("chat", "消息", HxImportance.High, group = "social", groupName = "社交"),
+    HxChannel("download", "下载", HxImportance.Low),
+)
+n.postOrAsk(HxNotice("小漪", "今晚八点开会", channel = "chat", route = "chat/42"))   // 没权限就去开, 有就发
+n.post(HxNotice("周报", "展开看全文", style = HxNoticeStyle.BigText(full)))
+n.post(HxNotice("大图", style = HxNoticeStyle.BigPicture(imageBitmap)))
+val id = n.post(HxNotice("下载中", channel = "download", style = HxNoticeStyle.Progress(0.3f)))
+n.post(HxNotice("下载中", channel = "download", style = HxNoticeStyle.Progress(0.8f), id = id))  // 同 id 更新
+n.post(HxNotice("PR #8", actions = listOf(HxNoticeAction("去审阅", "pr/8")), group = "pr"))  // 同组两条起自动补摘要
+
+// 启动页 (launchMode singleTop) 里接点击: onCreate / onNewIntent
+intent.hxNotifyRoute()?.let { route -> navigate(route) }
+```
+
+`n.status` 是 Compose 状态 (Ready / NeedsPermission / AppBlocked / ChannelBlocked / Unsupported), 从系统设置回来自动刷新; `n.request()` 能弹授权窗就弹, 拒过两次后进应用通知设置, 渠道被关进渠道设置。桌面端恒为 Unsupported, `post` 返回 -1。
+
 本地联调 (改库的同时看使用方): 在使用方的 `settings.gradle.kts` 里 `includeBuild("../HX-UI-KT")`, Gradle 用本地源码替换 `io.github.hengxin666:hx-ui-kt`, 不用子模块。
 
 ## 仓库
@@ -35,10 +59,10 @@ HxTheme(appearance, overrides = HxSkin(myLight, myDark)) { ... }
 | 目录 | 内容 |
 |---|---|
 | `hx-ui-kt/` | 库 (KMP: `androidTarget` + `jvm("desktop")`) |
-| `preview-ui/` `preview/` | 安卓预览端: 组件, 令牌, 动效都能点开体验。`./gradlew :preview:assembleRelease` 出可安装包; 各页截图 `:gallery:previewShots` (桌面按手机尺寸画同一份页面) |
+| `preview-ui/` `preview/` | 安卓预览端: 组件, 令牌, 动效, 系统通知都能点开体验。`./gradlew :preview:assembleRelease` 出可安装包; 各页截图 `:gallery:previewShots` (桌面按手机尺寸画同一份页面) |
 | `gallery/` | 桌面画廊: `./gradlew :gallery:run -PdesktopOnly=true`; 截图 `:gallery:screenshots` |
 | `tokens/` | 锁定版本的 HX-UI 令牌副本 (`hx-ui.lock.json` + `hx-ui-2.27.0/`) |
-| `tools/` | `gen-tokens.mjs` (由令牌副本生成 `HxUiTokens.kt` `HxVariants.kt`, `--check` 核对), `check-boundary.mjs` (库不引用使用方代码) |
+| `tools/` | `notify-e2e/run.sh` (模拟器上的通知实测, CI 的 notify-e2e 任务), `gen-tokens.mjs` (由令牌副本生成 `HxUiTokens.kt` `HxVariants.kt`, `--check` 核对), `check-boundary.mjs` (库不引用使用方代码) |
 | `docs/` | 视觉与动效规范 `hx-ui-kt.md`, 发布 `publishing.md` |
 
 ## 构建

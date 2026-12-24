@@ -120,7 +120,30 @@ val media = rememberHxPermissions(listOf(HxPermission.Camera, HxPermission.Micro
 
 桌面没有运行时权限, 恒为已授权, 同一份代码两端能编。不做: 后台定位, 悬浮窗, 精确闹钟这类要特殊入口的权限, iOS。
 
-## 9. 落地顺序
+## 9. 系统通知 (#9)
+
+渠道, 样式, 重要程度与分组, 点击跳转, 权限前置都在库里, 一处声明渠道, 一行发通知。运行时权限复用上节的 `HxPermission.Notifications`, 库的清单仍不声明权限。
+
+```kotlin
+val n = rememberHxNotifier()                      // 服务 / Worker 里 HxNotify.of(context)
+HxNotifyGate(n)                                   // 不能发时画原因 + 去开启, 能发时不占位
+n.channels(HxChannel("chat", "消息", HxImportance.High, group = "social", groupName = "社交"))
+n.postOrAsk(HxNotice("小漪", "开会了", channel = "chat", route = "chat/42"))
+intent.hxNotifyRoute()                            // 启动页 (singleTop) 取点击带回的路由
+```
+
+| 能力 | 做法 |
+| --- | --- |
+| 渠道 | `HxChannel` 幂等声明, 渠道组分节; 建好后重要程度归用户, 再声明只改名字和说明; 没声明的渠道按默认自动建 |
+| 样式 | `Plain` / `BigText` / `BigPicture(ImageBitmap)` / `Progress(0..1 或 null)` / `actions` (≤3); 进度未完成时常驻且只响一次, 同 id 更新 |
+| 重要程度 | Min / Low / Default / High, 跟渠道走; High 横幅弹出, `silent` 单次静音 |
+| 分组 | 同 `group` 两条起自动补组摘要 (列出前 5 条), 撤到一条时摘要也撤 |
+| 跳转 | 普通字符串交给启动页 (`hxNotifyRoute`), 带 `://` 的按应用内链接打开; 按钮同样带 route |
+| 前置检查 | `status` 分 Ready / NeedsPermission / AppBlocked / ChannelBlocked / Unsupported, 回前台自动重查; `request()` 对应弹窗, 应用通知设置, 渠道设置 |
+
+小图标默认是库画的单色铃铛, 使用方可设 `HxNotify.smallIcon`。桌面恒为 Unsupported, `post` 返回 -1。实测: CI 的 `notify-e2e` 在 API 34 模拟器上跑 `tools/notify-e2e/run.sh`, 截通知栏并核对 `dumpsys notification`。不做: 推送通道, 定时通知, 桌面托盘。
+
+## 10. 落地顺序
 
 1. 令牌: `HxKt.kt` (中性阶与品牌两档) 接进 `tokensOf`, `Appearance.kt` 选皮; 琉璃件没有壁纸时按档铺实色并描发丝边 (`liuliSolid`), 品牌微光改由 `AioaColors.glow` 控制 (HX-UI-KT 为 0)。
 2. 定稿截图: `HxKtShotTest` 出首页, 新建, 切换项目, 群聊, 信息, 我 六屏 x 两档品牌色。

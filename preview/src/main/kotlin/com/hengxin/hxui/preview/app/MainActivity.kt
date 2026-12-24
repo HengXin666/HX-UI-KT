@@ -1,5 +1,6 @@
 package com.hengxin.hxui.preview.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
@@ -9,27 +10,48 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import com.hengxin.hxui.HxNotify
+import com.hengxin.hxui.hxNotifyRoute
+import com.hengxin.hxui.of
 import com.hengxin.hxui.preview.Look
+import com.hengxin.hxui.preview.NotifyDemo
 import com.hengxin.hxui.preview.PreviewApp
 import com.hengxin.hxui.preview.PreviewState
 import com.hengxin.hxui.preview.Route
 
 class MainActivity : ComponentActivity() {
+    private lateinit var state: PreviewState
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 实测脚本用 --es open permissions 直接进权限页
+        val start = if (intent.getStringExtra("open") == "permissions") listOf(Route.Home, Route.Permissions) else listOf(Route.Home)
+        state = PreviewState(start)
         // 系统关了动画 (开发者选项把动画时长设为 0) 时, 预览端也落到终态
-        val systemStill = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        state.still = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        handle(intent)
         setContent {
-            // 实测脚本用 --es open permissions 直接进权限页
-            val start = if (intent.getStringExtra("open") == "permissions") listOf(Route.Home, Route.Permissions) else listOf(Route.Home)
-            val state = remember { PreviewState(start).also { it.still = systemStill } }
             BackHandler(enabled = state.canPop) { state.pop() }
             LaunchedEffect(state.look) {
                 val style = if (state.look == Look.Light) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
                 enableEdgeToEdge(style, style)
             }
             PreviewApp(state)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    private fun handle(i: Intent) {
+        // 点通知回来 (#9): 停在通知页并显示路由
+        i.hxNotifyRoute()?.let { state.arrive(it); return }
+        // 通知实测用: --es hxui.demo all 一次发出全部样张; --es hxui.demo page 只打开通知页
+        when (i.getStringExtra("hxui.demo")) {
+            "all" -> { NotifyDemo.everything(HxNotify.of(this)); if (state.top != Route.Notify) state.push(Route.Notify) }
+            "page" -> if (state.top != Route.Notify) state.push(Route.Notify)
         }
     }
 }

@@ -31,5 +31,7 @@ android {
 
 dependencies {
     implementation(project(":preview-ui"))
+    // 通知: 壳要读点击带回来的路由 (hxNotifyRoute) 和在 CI 实测里直接发样张
+    implementation(project(":hx-ui-kt"))
     implementation(libs.androidx.activity.compose)
 }
