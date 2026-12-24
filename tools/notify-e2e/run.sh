@@ -57,10 +57,18 @@ for ch in "demo.chat:4" "demo.remind:3" "demo.download:2"; do
 done
 grep -q "android.bigText" "$D" && pass "大文本样式 (BigTextStyle)" || fail "没找到大文本"
 grep -qE "android.picture|BigPictureStyle" "$D" && pass "大图样式 (BigPictureStyle)" || fail "没找到大图"
-grep -qE "android.progress=60" "$D" && pass "进度 60%" || fail "没找到进度 60"
+grep -qE "android.progress=(Integer \()?60" "$D" && pass "进度 60%" || fail "没找到进度 60"
 grep -qE "actions=2|去审阅" "$D" && pass "带 2 个操作按钮" || fail "没找到操作按钮"
 grep -q "groupKey=.*demo.room" "$D" && pass "分组 demo.room" || fail "没找到分组"
-grep -qE "flags=.*GROUP_SUMMARY|GROUP_SUMMARY" "$D" && pass "自动补了组摘要" || fail "没找到组摘要"
+# dumpsys 里 flags 是十六进制 (如 0x210), FLAG_GROUP_SUMMARY = 0x200; 找 demo.room 组里带这一位的那条
+python3 - "$D" <<'PY' && pass "自动补了组摘要" || fail "没找到组摘要"
+import re,sys
+s=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
+for b in re.split(r'NotificationRecord\(', s)[1:]:
+    f=re.search(r'\n\s*flags=0x([0-9a-fA-F]+)', b); g=re.search(r'groupKey=\S*demo\.room', b)
+    if f and g and int(f.group(1),16) & 0x200: sys.exit(0)
+sys.exit(1)
+PY
 
 # 3. 通知栏
 adb shell cmd statusbar expand-notifications; shot 3-shade 3
@@ -68,7 +76,10 @@ adb shell cmd statusbar expand-notifications; shot 3-shade 3
 adb shell input swipe 540 600 540 1500 300; shot 3b-shade-expanded 2
 
 # 4. 点通知: 回到通知页, 显示路由
-adb shell am start -W -n $ACT >/dev/null; adb shell input keyevent KEYCODE_HOME; sleep 1
+# 同一应用有 4 条以上不带分组的通知时, 系统会把它们自动收进 ranker_group, 那一叠的点击跳的是启动页 (不带路由);
+# 所以先 force-stop 清掉全部通知, 只发一条普通通知再点
+adb shell am force-stop $PKG
+adb shell am start -W -n $ACT --es hxui.demo plain >/dev/null; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell cmd statusbar expand-notifications; sleep 2
 xy=$(tap_text "今晚八点开会")
 if [ -n "$xy" ]; then adb shell input tap $xy; shot 4-tapped 3; ui > "$OUT/ui-tapped.xml"
