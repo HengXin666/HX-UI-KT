@@ -143,6 +143,10 @@ intent.hxNotifyRoute()                            // 启动页 (singleTop) 取�
 
 小图标默认是库画的单色铃铛, 使用方可设 `HxNotify.smallIcon`。桌面恒为 Unsupported, `post` 返回 -1。实测: CI 的 `notify-e2e` 在 API 34 模拟器上跑 `tools/notify-e2e/run.sh`, 截通知栏并核对 `dumpsys notification`。不做: 推送通道, 定时通知, 桌面托盘。
 
+## 9.1 动图头像 (#11)
+
+`KitPickOptions(animated = true)` 只对必裁的用途 (头像) 起作用: 源图是 GIF 且平台交来了原文件 (`KitSourceImage.raw`) 时, 裁剪页多一个 "保留动画" 开关 (默认开)。完成时裁剪页交出 `KitCut` (位图 + 在摆正位图上的取景矩形 + 要不要动画), 旋转过的矩形对不上原文件的帧, 只给静图。状态机把原文件, 矩形, 位图尺寸与规格边长交给 `KitImageSource.cropAnimated` 逐帧裁 (编解码在使用方, 如 HX-AIOA 的 `GifCrop`), 拿到字节就交出 `image/gif`, 拿到 null 退回原来的 WebP 静图。单测 `KitCutTest`。
+
 ## 10. 落地顺序
 
 1. 令牌: `HxKt.kt` (中性阶与品牌两档) 接进 `tokensOf`, `Appearance.kt` 选皮; 琉璃件没有壁纸时按档铺实色并描发丝边 (`liuliSolid`), 品牌微光改由 `AioaColors.glow` 控制 (HX-UI-KT 为 0)。
