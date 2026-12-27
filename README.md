@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.3.0")
+    implementation("io.github.hengxin666:hx-ui-kt:0.4.0")
 }
 ```
 
@@ -26,6 +26,19 @@ dependencies {
 HxTheme(Appearance(dark = true)) { HxButton("OK", onClick = {}) }
 // 使用方自己的皮肤经 overrides 注入, 不进库
 HxTheme(appearance, overrides = HxSkin(myLight, myDark)) { ... }
+```
+
+### 动图头像 (0.4.0 起)
+
+头像这类必裁的用途选到 GIF 时, 裁剪页多一个 "保留动画" 开关 (默认开, 旋转过只能存静图); 开着就把取景矩形交给平台那一半逐帧裁, 交出仍会动的 `image/gif`。GIF 编解码不进库, 由使用方实现 `cropAnimated`, 返回 null 时退回静图。
+
+```kotlin
+class MySource : KitImageSource {
+    // rect 在 size 大小的摆正位图上 (就是 KitSourceImage.bitmap), 原文件更大时自己按比例换算
+    override suspend fun cropAnimated(raw: ByteArray, rect: IntRect, size: IntSize, edge: Int): ByteArray? = myGifCrop(raw, rect, size, edge)
+    ...
+}
+val picked = pick(KitPickOptions(KitCrop.Avatar, animated = true)).firstOrNull()   // picked.mime 是 image/gif 或 image/webp
 ```
 
 ### 系统通知 (安卓, 0.3.0 起)

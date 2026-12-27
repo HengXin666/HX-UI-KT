@@ -44,16 +44,22 @@ import kotlinx.coroutines.launch
 /** 系统选来的一张图: 已按 EXIF 摆正; raw 是原文件 (不裁的 GIF 原样发时用)。 */
 class KitSourceImage(val bitmap: ImageBitmap, val mime: String, val name: String, val raw: ByteArray? = null)
 
-/** 选好的一张图: 已裁好压好; bytes 交给调用方上传, preview 用来乐观显示。 */
+/** 选好的一张图: 已裁好压好; bytes 交给调用方上传 (按 mime 声明类型, 动图头像是 image/gif), preview 用来乐观显示。 */
 class KitPicked(val bytes: ByteArray, val mime: String, val width: Int, val height: Int, val preview: ImageBitmap, val name: String)
 
 /** 平台那一半: 打开系统选图 (取消给空表, 读不了抛异常, 消息给用户看), 把位图编码成 WebP / JPEG。 */
 interface KitImageSource {
     suspend fun pick(multiple: Boolean): List<KitSourceImage>
     suspend fun encode(bitmap: ImageBitmap, format: KitImageFormat, quality: Int): ByteArray
+
+    /**
+     * 把 GIF 原文件按取景矩形逐帧裁成 edge 见方仍会动的 GIF (编解码在使用方, 库不带)。
+     * rect 在 size 大小的摆正位图上 (就是 [KitSourceImage.bitmap], 可能比原文件小, 自己按比例换算); 裁不了 (太大, 解不开) 返回 null, 库退回存静图。
+     */
+    suspend fun cropAnimated(raw: ByteArray, rect: IntRect, size: IntSize, edge: Int): ByteArray? = null
 }
 
-class KitCropAsk(val src: ImageBitmap, val crop: KitCrop, val aspect: Float, val done: CompletableDeferred<ImageBitmap?>)
+class KitCropAsk(val src: ImageBitmap, val crop: KitCrop, val aspect: Float, val done: CompletableDeferred<KitCut?>, val animated: Boolean = false)
 internal class KitReview(val items: List<KitPicked>, val done: CompletableDeferred<List<KitPicked>>)
 
 /** 选图的状态机: 空闲 → (裁剪中 | 预览中) → 交出; 同一时刻只有一个对话框。 */
@@ -69,8 +75,10 @@ class KitImagePickerState constructor(private val host: KitImageSource) {
         val spec = kitCropSpec(o.crop)
         if (spec.mode == KitCropMode.Must) {
             val s = list.first()
-            val cut = cropOne(s.bitmap, o.crop) ?: return emptyList()
-            return listOf(encode(KitSourceImage(cut, s.mime, s.name), o.crop))
+            val gif = kitWantsAnimated(o, s.mime, s.raw)
+            val cut = cropOne(s.bitmap, o.crop, gif) ?: return emptyList()
+            if (gif && cut.animate && cut.rect != null) animated(s, cut, o.crop)?.let { return listOf(it) }
+            return listOf(encode(KitSourceImage(cut.bitmap, s.mime, s.name), o.crop))
         }
         val out = list.map { encode(it, o.crop) }
         if (spec.mode != KitCropMode.Offer) return out
@@ -79,10 +87,21 @@ class KitImagePickerState constructor(private val host: KitImageSource) {
         return try { done.await() } finally { review = null }
     }
 
-    internal suspend fun cropOne(src: ImageBitmap, crop: KitCrop): ImageBitmap? {
-        val done = CompletableDeferred<ImageBitmap?>()
-        ask = KitCropAsk(src, crop, kitCropAspect(crop, screen, IntSize(src.width, src.height)), done)
+    internal suspend fun cropOne(src: ImageBitmap, crop: KitCrop, animated: Boolean = false): KitCut? {
+        val done = CompletableDeferred<KitCut?>()
+        ask = KitCropAsk(src, crop, kitCropAspect(crop, screen, IntSize(src.width, src.height)), done, animated)
         return try { done.await() } finally { ask = null }
+    }
+
+    /** 动图头像: 平台按矩形逐帧裁; 裁不了给 null, 调用处退回静图。 */
+    private suspend fun animated(s: KitSourceImage, cut: KitCut, crop: KitCrop): KitPicked? {
+        val raw = s.raw ?: return null
+        val rect = cut.rect ?: return null
+        val edge = kitCropSpec(crop).edge
+        val bytes = host.cropAnimated(raw, rect, IntSize(s.bitmap.width, s.bitmap.height), edge) ?: return null
+        val size = kitOutputSize(crop, cut.bitmap.width, cut.bitmap.height)
+        val img = cut.bitmap.cut(IntRect(0, 0, cut.bitmap.width, cut.bitmap.height), size)
+        return KitPicked(bytes, KIT_GIF, size.width, size.height, img, kitRenamed(s.name, "gif"))
     }
 
     /** 缩到规格尺寸再编码; 不裁的 GIF 原样交出。 */
@@ -125,7 +144,7 @@ fun KitImagePicker(host: KitImageSource, content: @Composable () -> Unit) {
     val state = remember(host) { KitImagePickerState(host) }
     CompositionLocalProvider(LocalKitImagePicker provides state) {
         Box(Modifier.onSizeChanged { state.screen = it }, propagateMinConstraints = true) { content() }
-        state.ask?.let { a -> KitImageCrop(a.src, a.crop, a.aspect, { a.done.complete(null) }) { a.done.complete(it) } }
+        state.ask?.let { a -> KitImageCrop(a.src, a.crop, a.aspect, a.animated, { a.done.complete(null) }) { a.done.complete(it) } }
         state.review?.let { r -> KitImageReview(state, r) }
     }
 }
@@ -146,7 +165,7 @@ private fun KitImageReview(state: KitImagePickerState, review: KitReview) {
         KitImageReviewBody(items, onCrop = { i ->
             scope.launch {
                 val cur = items.getOrNull(i) ?: return@launch
-                val cut = state.cropOne(cur.preview, KitCrop.Optional) ?: return@launch
+                val cut = state.cropOne(cur.preview, KitCrop.Optional)?.bitmap ?: return@launch
                 items[i] = state.encode(KitSourceImage(cut, cur.mime, cur.name), KitCrop.Optional)
             }
         }, onDrop = { items.removeAt(it) }, onSend = { review.done.complete(items.toList()) })

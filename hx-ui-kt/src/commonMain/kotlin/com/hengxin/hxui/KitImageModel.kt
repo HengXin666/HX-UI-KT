@@ -4,6 +4,7 @@ package com.hengxin.hxui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.max
@@ -14,7 +15,8 @@ import kotlin.math.roundToInt
 enum class KitCrop { Avatar, Screen, Optional, None }
 
 /** multiple 只对 Optional / None 生效。 */
-data class KitPickOptions(val crop: KitCrop, val multiple: Boolean = false)
+/** animated: 必裁的用途 (头像) 选到 GIF 时出 "保留动画" 开关, 开着就经 [KitImageSource.cropAnimated] 交出仍会动的 GIF。 */
+data class KitPickOptions(val crop: KitCrop, val multiple: Boolean = false, val animated: Boolean = false)
 
 /** Must: 选完必进裁剪; Offer: 预览里可点 "裁剪"; Never: 不裁。 */
 enum class KitCropMode { Must, Offer, Never }
@@ -138,3 +140,23 @@ fun kitSwipeStep(dx: Float, threshold: Float): Int = when {
     dx >= threshold -> -1
     else -> 0
 }
+
+/** 裁剪页交出的一块: rect 是在原图 (选来时摆正后的位图) 上的取景矩形, 旋转过为 null; animate 为真表示要保留动画。 */
+class KitCut(val bitmap: ImageBitmap, val rect: IntRect?, val animate: Boolean)
+
+/** 旋转过的取景矩形对不上原文件的帧, 不交矩形也不保留动画。 */
+fun kitCutOf(bitmap: ImageBitmap, rect: IntRect, upright: Boolean, animate: Boolean): KitCut =
+    KitCut(bitmap, rect.takeIf { upright }, animate && upright)
+
+/** "保留动画" 开关的字: 旋转过只能存静图。 */
+fun kitAnimLabel(keep: Boolean, upright: Boolean): String = when {
+    !upright -> "旋转后存成静图"
+    keep -> "保留动画"
+    else -> "存成静图"
+}
+
+/** 这张源图能不能裁成动图: 用途要了动画, 有原文件, 是 GIF。 */
+fun kitWantsAnimated(o: KitPickOptions, mime: String, raw: ByteArray?): Boolean =
+    o.animated && raw != null && mime == KIT_GIF
+
+const val KIT_GIF = "image/gif"

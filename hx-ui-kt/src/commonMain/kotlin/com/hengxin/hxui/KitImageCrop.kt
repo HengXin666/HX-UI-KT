@@ -53,16 +53,30 @@ private val HINT = mapOf(
 
 /** 全屏裁剪对话框; 返回键与 "取消" 都是不裁。 */
 @Composable
-internal fun KitImageCrop(src: ImageBitmap, crop: KitCrop, aspect: Float, onCancel: () -> Unit, onDone: (ImageBitmap) -> Unit) {
-    Dialog(onCancel, DialogProperties(usePlatformDefaultWidth = false)) { KitImageCropBody(src, crop, aspect, onCancel, onDone) }
+internal fun KitImageCrop(src: ImageBitmap, crop: KitCrop, aspect: Float, animated: Boolean, onCancel: () -> Unit, onCut: (KitCut) -> Unit) {
+    Dialog(onCancel, DialogProperties(usePlatformDefaultWidth = false)) { KitImageCropBody(src, crop, aspect, onCancel, {}, animated, onCut) }
 }
 
-/** 裁剪页的内容 (截图与画廊直接画它)。 */
+/**
+ * 裁剪页的内容 (截图与画廊直接画它)。animated: 原图是动图, 多一个 "保留动画" 开关 (默认开, 旋转过就只能存静图);
+ * 给了 onCut 时交出 [KitCut] (带取景矩形), 不再调 onDone。
+ */
 @Composable
-fun KitImageCropBody(src: ImageBitmap, crop: KitCrop, aspect: Float, onCancel: () -> Unit, onDone: (ImageBitmap) -> Unit) {
+fun KitImageCropBody(
+    src: ImageBitmap,
+    crop: KitCrop,
+    aspect: Float,
+    onCancel: () -> Unit,
+    onDone: (ImageBitmap) -> Unit,
+    animated: Boolean = false,
+    onCut: ((KitCut) -> Unit)? = null,
+) {
     val c = Aioa.colors
     val spec = kitCropSpec(crop)
     var bmp by remember(src) { mutableStateOf(src) }
+    var turns by remember(src) { mutableIntStateOf(0) }
+    var keep by remember(src) { mutableStateOf(true) }
+    val upright = turns % 4 == 0
     var ratio by remember { mutableIntStateOf(0) }
     val free = crop == KitCrop.Optional || crop == KitCrop.None
     val img = IntSize(bmp.width, bmp.height)
@@ -118,8 +132,13 @@ fun KitImageCropBody(src: ImageBitmap, crop: KitCrop, aspect: Float, onCancel: (
             HxButton("取消", onCancel, variant = HxButtonVariant.Ghost)
             Box(Modifier.weight(1f))
             if (free) HxButton(KIT_FREE_ASPECTS[ratio].first, { ratio = (ratio + 1) % KIT_FREE_ASPECTS.size }, variant = HxButtonVariant.Secondary, icon = "square")
-            HxButton("旋转", { bmp = bmp.turned() }, variant = HxButtonVariant.Secondary, icon = "rotate-cw")
-            HxButton("完成", { onDone(bmp.cut(kitCropRect(img, scale, offset, frame))) }, enabled = box != Size.Zero)
+            if (animated) HxButton(kitAnimLabel(keep, upright), { keep = !keep }, variant = HxButtonVariant.Secondary, icon = "circle-play", enabled = upright)
+            HxButton("旋转", { bmp = bmp.turned(); turns++ }, variant = HxButtonVariant.Secondary, icon = "rotate-cw")
+            HxButton("完成", {
+                val rect = kitCropRect(img, scale, offset, frame)
+                val cut = bmp.cut(rect)
+                if (onCut != null) onCut(kitCutOf(cut, rect, upright, animated && keep)) else onDone(cut)
+            }, enabled = box != Size.Zero)
         }
     }
 }
