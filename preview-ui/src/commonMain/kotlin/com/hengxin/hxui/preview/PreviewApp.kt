@@ -88,7 +88,7 @@ fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
 @Composable
 private fun HomePage(state: PreviewState) {
     val c = Aioa.colors
-    PageFrame("HX-UI-KT", onBack = null, sub = "v0.4.0 预览", gap = 24.dp) {
+    PageFrame("HX-UI-KT", onBack = null, sub = "v0.4.1 预览", gap = 24.dp) {
         Column(Modifier.hxAppear(0).padding(top = 8.dp)) {
             Text("组件, 令牌, 动效", c.text, 28, weight = FontWeight.SemiBold, maxLines = 2)
             Text("HX-UI 的 Compose 实现, 令牌锁定 HX-UI ${HxUi.VERSION}。点开每一项都能上手摸。", c.textSecondary, 15, maxLines = 3)
@@ -139,7 +139,7 @@ private fun AboutPage(onBack: () -> Unit) {
     PageFrame("关于", onBack = onBack) {
         KitFacts(
             listOf(
-                KitFact("库", "io.github.hengxin666:hx-ui-kt:0.4.0"),
+                KitFact("库", "io.github.hengxin666:hx-ui-kt:0.4.1"),
                 KitFact("令牌", "HX-UI ${HxUi.VERSION} · ${HxUi.SKIN}"),
                 KitFact("目标", "Android 8.0+ / 桌面 JVM"),
                 KitFact("许可", "Apache-2.0"),
@@ -153,7 +153,7 @@ private fun AboutPage(onBack: () -> Unit) {
             maven("https://hengxin666.github.io/HX-UI-KT/maven")
 
             // build.gradle.kts
-            implementation("io.github.hengxin666:hx-ui-kt:0.4.0")
+            implementation("io.github.hengxin666:hx-ui-kt:0.4.1")
 
             HxTheme(Appearance(dark = true, kt = HxKtSkin.Ink)) {
                 HxButton("OK", onClick = {})

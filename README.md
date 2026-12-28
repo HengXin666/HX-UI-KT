@@ -1,6 +1,6 @@
 # HX-UI-KT
 
-[HX-UI](https://github.com/HengXin666/HX-UI) 的 Compose Multiplatform 实现 (安卓 + 桌面): 令牌, 动效 (`HxMotion`), 与业务无关的基础件和图表。包名 `com.hengxin.hxui`, 主题入口 `HxTheme`。令牌只认锁定的 HX-UI 2.27.0 (`tokens/`)。
+[HX-UI](https://github.com/HengXin666/HX-UI) 的 Compose Multiplatform 实现 (安卓 + 桌面): 令牌, 动效 (`HxMotion`), 与业务无关的基础件和图表。包名 `com.hengxin.hxui`, 主题入口 `HxTheme`。令牌只认锁定的 HX-UI 2.29.0 (`tokens/`)。
 
 ## 引用
 
@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.4.0")
+    implementation("io.github.hengxin666:hx-ui-kt:0.4.1")
 }
 ```
 
@@ -74,7 +74,7 @@ intent.hxNotifyRoute()?.let { route -> navigate(route) }
 | `hx-ui-kt/` | 库 (KMP: `androidTarget` + `jvm("desktop")`) |
 | `preview-ui/` `preview/` | 安卓预览端: 组件, 令牌, 动效, 系统通知都能点开体验。`./gradlew :preview:assembleRelease` 出可安装包; 各页截图 `:gallery:previewShots` (桌面按手机尺寸画同一份页面) |
 | `gallery/` | 桌面画廊: `./gradlew :gallery:run -PdesktopOnly=true`; 截图 `:gallery:screenshots` |
-| `tokens/` | 锁定版本的 HX-UI 令牌副本 (`hx-ui.lock.json` + `hx-ui-2.27.0/`) |
+| `tokens/` | 锁定版本的 HX-UI 令牌副本 (`hx-ui.lock.json` + `hx-ui-2.29.0/`) |
 | `tools/` | `notify-e2e/run.sh` (模拟器上的通知实测, CI 的 notify-e2e 任务), `gen-tokens.mjs` (由令牌副本生成 `HxUiTokens.kt` `HxVariants.kt`, `--check` 核对), `check-boundary.mjs` (库不引用使用方代码) |
 | `docs/` | 视觉与动效规范 `hx-ui-kt.md`, 发布 `publishing.md` |
 
