@@ -66,7 +66,7 @@ fun Showcase(look: Look) {
                 SoftTag("beta", c.accent)
                 StatusTag("运行中", c.success)
             }
-            KitNotice("令牌只认 HX-UI 2.27.0, 使用方主题经 HxTheme 的 overrides 注入。", KitTone.Primary, title = "提示")
+            KitNotice("令牌只认 HX-UI 2.29.0, 使用方主题经 HxTheme 的 overrides 注入。", KitTone.Primary, title = "提示")
             SectionTitle("进度与图表")
             ProgressBar(0.62f)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
