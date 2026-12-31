@@ -147,6 +147,14 @@ intent.hxNotifyRoute()                            // 启动页 (singleTop) 取�
 
 `KitPickOptions(animated = true)` 只对必裁的用途 (头像) 起作用: 源图是 GIF 且平台交来了原文件 (`KitSourceImage.raw`) 时, 裁剪页多一个 "保留动画" 开关 (默认开)。完成时裁剪页交出 `KitCut` (位图 + 在摆正位图上的取景矩形 + 要不要动画), 旋转过的矩形对不上原文件的帧, 只给静图。状态机把原文件, 矩形, 位图尺寸与规格边长交给 `KitImageSource.cropAnimated` 逐帧裁 (编解码在使用方, 如 HX-AIOA 的 `GifCrop`), 拿到字节就交出 `image/gif`, 拿到 null 退回原来的 WebP 静图。单测 `KitCutTest`。
 
+## 9.2 seed 皮肤, 材质与字号 (0.5.0, HX-UI 2.33.0)
+
+- **seed**: `Appearance(seed = HxSeedTheme(dark, light?, contrast))`, 14 个 seed (`canvas sidebar sheet card border text textMuted accent accentText link success warning danger codeBg`) 加对比度 0..1 推出 HX-UI 全部颜色令牌, 同 Web `data-skin="seed"`。公式是 HX-UI `src/hooks/seed-theme.ts` 的逐行移植 (`HxSeed.kt`, 版本 `HxSeedTokens.FORMULA` = `hx-ui-seed/2`): OKLab 混色, 每步量化成 8 位 hex, 与 Web 逐位一致。只给三色用 `HxSeedTheme.from3`。有 seed 时它就是皮肤 (盖过 `kt` / 壁纸取色 / 系统取色), 主题插件与用户强调色仍叠在上面。浅色没给时用 HX-UI 默认浅色。
+- **图表**: chart-1..5 取 HX-UI 2.33 的固定分类色板 (靛 青 琥珀 品红 绿), 强调色够鲜艳 (OKLCH 色度 >= 0.04) 时 chart-1 跟它, 撞色相的那一色让位; 每色对内容面 >= 3:1。
+- **材质**: `look = HxShellLook.Flat | Inset | Wallpaper` (平面 / 嵌板 / 壁纸, 同 HX-UI `SHELL_LOOKS`), `material` 可单独指定五档之一; 结果在 `Aioa.tokens.shell` (缝, 圆角, 模糊, 不透明度, 是否画内容面描边)。只有读它的件会变, 旧件画面不变。
+- **字号**: `fontSize` (默认 14, 档位 12 / 13 / 14 / 15, 钳到 11..18) -> `Aioa.tokens.type` 的 xs / sm / md / lg / xl (差 -2 / 0 / +2 / +4 / +6), 同 HX-UI `--hx-font-size`。
+- **核对**: `tools/seed-cases.mjs <HX-UI 检出>` 用 HX-UI 自己的函数算 27 例 (8 组三色 x 3 档对比度 + 满 14 seed 的 Nord) 写进 `tokens/hx-ui-<版本>/seed-cases.json`, `gen-tokens.mjs` 生成 commonTest 的 `SeedCases.kt`, `SeedTest` 逐个对色值; 默认 seed 推出的整套 `HxPalette` 还要等于 tokens.json 导出的 `skins.seed`。
+
 ## 10. 落地顺序
 
 1. 令牌: `HxKt.kt` (中性阶与品牌两档) 接进 `tokensOf`, `Appearance.kt` 选皮; 琉璃件没有壁纸时按档铺实色并描发丝边 (`liuliSolid`), 品牌微光改由 `AioaColors.glow` 控制 (HX-UI-KT 为 0)。

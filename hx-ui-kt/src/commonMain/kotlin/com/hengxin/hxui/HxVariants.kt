@@ -134,6 +134,19 @@ enum class HxItemVariant(val key: String) {
     Muted("muted"),
 }
 
+/** HX-UI metric 的 variant。 */
+enum class HxMetricVariant(val key: String) {
+    Card("card"),
+    Plain("plain"),
+}
+
+/** HX-UI metric 的 size。 */
+enum class HxMetricSize(val key: String) {
+    Sm("sm"),
+    Default("default"),
+    Lg("lg"),
+}
+
 /** HX-UI track 的 size。 */
 enum class HxTrackSize(val key: String) {
     Sm("sm"),
@@ -161,6 +174,12 @@ enum class HxTabsListVariant(val key: String) {
     Line("line"),
 }
 
+/** HX-UI timeline 的 density。 */
+enum class HxTimelineDensity(val key: String) {
+    Default("default"),
+    Compact("compact"),
+}
+
 /** HX-UI toggle 的 variant。 */
 enum class HxToggleVariant(val key: String) {
     Default("default"),
@@ -172,6 +191,13 @@ enum class HxToggleSize(val key: String) {
     Default("default"),
     Sm("sm"),
     Lg("lg"),
+}
+
+/** HX-UI toolbar 的 variant。 */
+enum class HxToolbarVariant(val key: String) {
+    Default("default"),
+    Outline("outline"),
+    Muted("muted"),
 }
 
 /** HX-UI row 的 density。 */

@@ -55,11 +55,18 @@ data class HxPalette(
     val sidebarBorder: Color,
     val sidebarRing: Color,
     val hxOverlayBg: Color,
+    val canvas: Color,
+    val codeBg: Color,
+    val hxHover: Color,
+    val hxSelected: Color,
+    val hxBorderSubtle: Color,
+    val hxBorderStrong: Color,
+    val hxTextFaint: Color,
 )
 
-/** HX-UI 2.29.0, 皮肤 ink。 */
+/** HX-UI 2.33.0, 皮肤 ink。 */
 object HxUi {
-    const val VERSION = "2.29.0"
+    const val VERSION = "2.33.0"
     const val SKIN = "ink"
     val light = HxPalette(
         background = Color(0xFFFFFFFF),
@@ -107,6 +114,13 @@ object HxUi {
         sidebarBorder = Color(0xFFE4E4E4),
         sidebarRing = Color(0xFFB4B4B4),
         hxOverlayBg = Color(0x80000000),
+        canvas = Color(0xFFF9F9F9),
+        codeBg = Color(0xFFF4F4F4),
+        hxHover = Color(0xFFECECEC),
+        hxSelected = Color(0xFFECECEC),
+        hxBorderSubtle = Color(0xFFE4E4E4),
+        hxBorderStrong = Color(0xFFE4E4E4),
+        hxTextFaint = Color(0xFF838286),
     )
     val dark = HxPalette(
         background = Color(0xFF000000),
@@ -154,6 +168,122 @@ object HxUi {
         sidebarBorder = Color(0xFF373737),
         sidebarRing = Color(0xFF4D4D4D),
         hxOverlayBg = Color(0x80000000),
+        canvas = Color(0xFF0D0D0D),
+        codeBg = Color(0xFF212121),
+        hxHover = Color(0xFF2B2B2B),
+        hxSelected = Color(0xFF2B2B2B),
+        hxBorderSubtle = Color(0xFF373737),
+        hxBorderStrong = Color(0xFF373737),
+        hxTextFaint = Color(0xFFAFAFAF),
+    )
+    /** seed 皮肤按 HX-UI 默认 seed 推出的一套 (HxSeed.palette 在它上面换掉推导出的令牌)。 */
+    val seedLight = HxPalette(
+        background = Color(0xFFFAFAF9),
+        foreground = Color(0xFF1C1D1F),
+        card = Color(0xFFFDFDFD),
+        cardForeground = Color(0xFF1C1D1F),
+        popover = Color(0xFFF5F5F5),
+        popoverForeground = Color(0xFF1C1D1F),
+        primary = Color(0xFF0B7D70),
+        primaryForeground = Color(0xFFF2FDFB),
+        secondary = Color(0xFFE9E9E8),
+        secondaryForeground = Color(0xFF1C1D1F),
+        muted = Color(0xFFECECEB),
+        mutedForeground = Color(0xFF505152),
+        accent = Color(0x0E1C1D1F),
+        accentForeground = Color(0xFF1C1D1F),
+        destructive = Color(0xFFD02B31),
+        success = Color(0xFF008942),
+        warning = Color(0xFFBB7400),
+        info = Color(0xFF007182),
+        border = Color(0x1C1C1D1F),
+        input = Color(0x1F1C1D1F),
+        ring = Color(0xFF0B7D70),
+        brand = Color(0xFF0B7D70),
+        brandForeground = Color(0xFFF2FDFB),
+        brandSoft = Color(0x290B7D70),
+        chart1 = Color(0xFF0B7D70),
+        chart2 = Color(0xFF5862E1),
+        chart3 = Color(0xFFB37000),
+        chart4 = Color(0xFFB139AB),
+        chart5 = Color(0xFF2F8247),
+        spectrum1 = Color(0xFFFF343E),
+        spectrum2 = Color(0xFFFF8F31),
+        spectrum3 = Color(0xFFFACF4E),
+        spectrum4 = Color(0xFF60E56B),
+        spectrum5 = Color(0xFF3BDFEF),
+        spectrum6 = Color(0xFF3D7EFC),
+        spectrum7 = Color(0xFFAB4AFB),
+        sidebar = Color(0xFFF0F0EF),
+        sidebarForeground = Color(0xFF313234),
+        sidebarPrimary = Color(0xFF0B7D70),
+        sidebarPrimaryForeground = Color(0xFFF2FDFB),
+        sidebarAccent = Color(0x181C1D1F),
+        sidebarAccentForeground = Color(0xFF1C1D1F),
+        sidebarBorder = Color(0x1C1C1D1F),
+        sidebarRing = Color(0xFF0B7D70),
+        hxOverlayBg = Color(0x80000000),
+        canvas = Color(0xFFF0F0EF),
+        codeBg = Color(0xFFEDEDED),
+        hxHover = Color(0x0E1C1D1F),
+        hxSelected = Color(0x181C1D1F),
+        hxBorderSubtle = Color(0x121C1D1F),
+        hxBorderStrong = Color(0x331C1D1F),
+        hxTextFaint = Color(0xFF9D9E9E),
+    )
+    val seedDark = HxPalette(
+        background = Color(0xFF1D1E20),
+        foreground = Color(0xFFE6E6E3),
+        card = Color(0xFF222325),
+        cardForeground = Color(0xFFE6E6E3),
+        popover = Color(0xFF27282A),
+        popoverForeground = Color(0xFFE6E6E3),
+        primary = Color(0xFF5ED3C3),
+        primaryForeground = Color(0xFF091110),
+        secondary = Color(0xFF28292B),
+        secondaryForeground = Color(0xFFE6E6E3),
+        muted = Color(0xFF262729),
+        mutedForeground = Color(0xFFA1A2A1),
+        accent = Color(0x0EE6E6E3),
+        accentForeground = Color(0xFFE6E6E3),
+        destructive = Color(0xFFF26966),
+        success = Color(0xFF63CA84),
+        warning = Color(0xFFEBB353),
+        info = Color(0xFF5BCEE6),
+        border = Color(0x17E6E6E3),
+        input = Color(0x1FE6E6E3),
+        ring = Color(0xFF5ED3C3),
+        brand = Color(0xFF5ED3C3),
+        brandForeground = Color(0xFF091110),
+        brandSoft = Color(0x295ED3C3),
+        chart1 = Color(0xFF5ED3C3),
+        chart2 = Color(0xFF7F8FFF),
+        chart3 = Color(0xFFE49E22),
+        chart4 = Color(0xFFCF57C8),
+        chart5 = Color(0xFF439458),
+        spectrum1 = Color(0xFFFF343E),
+        spectrum2 = Color(0xFFFF8F31),
+        spectrum3 = Color(0xFFFACF4E),
+        spectrum4 = Color(0xFF60E56B),
+        spectrum5 = Color(0xFF3BDFEF),
+        spectrum6 = Color(0xFF3D7EFC),
+        spectrum7 = Color(0xFFAB4AFB),
+        sidebar = Color(0xFF17181A),
+        sidebarForeground = Color(0xFFCACAC8),
+        sidebarPrimary = Color(0xFF5ED3C3),
+        sidebarPrimaryForeground = Color(0xFF091110),
+        sidebarAccent = Color(0x18E6E6E3),
+        sidebarAccentForeground = Color(0xFFE6E6E3),
+        sidebarBorder = Color(0x17E6E6E3),
+        sidebarRing = Color(0xFF5ED3C3),
+        hxOverlayBg = Color(0x80000000),
+        canvas = Color(0xFF17181A),
+        codeBg = Color(0xFF1A1B1D),
+        hxHover = Color(0x0EE6E6E3),
+        hxSelected = Color(0x18E6E6E3),
+        hxBorderSubtle = Color(0x12E6E6E3),
+        hxBorderStrong = Color(0x33E6E6E3),
+        hxTextFaint = Color(0xFF626263),
     )
     object Radius {
         val sm = 8.dp
@@ -161,6 +291,7 @@ object HxUi {
         val lg = 12.dp
         val xl = 16.dp
         val X2xl = 22.dp
+        val X3xl = 28.dp
     }
     object Duration {
         const val fast = 150
@@ -173,4 +304,71 @@ object HxUi {
         val inOut = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
         val spring = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
     }
+    /** 字号阶 (sp, 16px = 1rem) 与字距 (em); 基准字号另见 HxType。 */
+    object Type {
+        const val DISPLAY = 60f
+        const val TITLE = 34f
+        const val HEADING = 20f
+        const val BODY = 15f
+        const val SMALL = 13f
+        const val MICRO = 12f
+        const val TRACKING_DISPLAY = -0.04f
+        const val TRACKING_TITLE = -0.02f
+    }
 }
+
+/** 按 HX-UI 变量名 (不带 --) 换掉对应字段, 没给的沿用。 */
+fun HxPalette.withVars(v: Map<String, Color>): HxPalette = copy(
+    background = v["background"] ?: background,
+    foreground = v["foreground"] ?: foreground,
+    card = v["card"] ?: card,
+    cardForeground = v["card-foreground"] ?: cardForeground,
+    popover = v["popover"] ?: popover,
+    popoverForeground = v["popover-foreground"] ?: popoverForeground,
+    primary = v["primary"] ?: primary,
+    primaryForeground = v["primary-foreground"] ?: primaryForeground,
+    secondary = v["secondary"] ?: secondary,
+    secondaryForeground = v["secondary-foreground"] ?: secondaryForeground,
+    muted = v["muted"] ?: muted,
+    mutedForeground = v["muted-foreground"] ?: mutedForeground,
+    accent = v["accent"] ?: accent,
+    accentForeground = v["accent-foreground"] ?: accentForeground,
+    destructive = v["destructive"] ?: destructive,
+    success = v["success"] ?: success,
+    warning = v["warning"] ?: warning,
+    info = v["info"] ?: info,
+    border = v["border"] ?: border,
+    input = v["input"] ?: input,
+    ring = v["ring"] ?: ring,
+    brand = v["brand"] ?: brand,
+    brandForeground = v["brand-foreground"] ?: brandForeground,
+    brandSoft = v["brand-soft"] ?: brandSoft,
+    chart1 = v["chart-1"] ?: chart1,
+    chart2 = v["chart-2"] ?: chart2,
+    chart3 = v["chart-3"] ?: chart3,
+    chart4 = v["chart-4"] ?: chart4,
+    chart5 = v["chart-5"] ?: chart5,
+    spectrum1 = v["spectrum-1"] ?: spectrum1,
+    spectrum2 = v["spectrum-2"] ?: spectrum2,
+    spectrum3 = v["spectrum-3"] ?: spectrum3,
+    spectrum4 = v["spectrum-4"] ?: spectrum4,
+    spectrum5 = v["spectrum-5"] ?: spectrum5,
+    spectrum6 = v["spectrum-6"] ?: spectrum6,
+    spectrum7 = v["spectrum-7"] ?: spectrum7,
+    sidebar = v["sidebar"] ?: sidebar,
+    sidebarForeground = v["sidebar-foreground"] ?: sidebarForeground,
+    sidebarPrimary = v["sidebar-primary"] ?: sidebarPrimary,
+    sidebarPrimaryForeground = v["sidebar-primary-foreground"] ?: sidebarPrimaryForeground,
+    sidebarAccent = v["sidebar-accent"] ?: sidebarAccent,
+    sidebarAccentForeground = v["sidebar-accent-foreground"] ?: sidebarAccentForeground,
+    sidebarBorder = v["sidebar-border"] ?: sidebarBorder,
+    sidebarRing = v["sidebar-ring"] ?: sidebarRing,
+    hxOverlayBg = v["hx-overlay-bg"] ?: hxOverlayBg,
+    canvas = v["canvas"] ?: canvas,
+    codeBg = v["code-bg"] ?: codeBg,
+    hxHover = v["hx-hover"] ?: hxHover,
+    hxSelected = v["hx-selected"] ?: hxSelected,
+    hxBorderSubtle = v["hx-border-subtle"] ?: hxBorderSubtle,
+    hxBorderStrong = v["hx-border-strong"] ?: hxBorderStrong,
+    hxTextFaint = v["hx-text-faint"] ?: hxTextFaint,
+)
