@@ -20,6 +20,10 @@ for m in re.finditer(r'<node [^>]*>', s):
             x1,y1,x2,y2=map(int,b.groups()); print((x1+x2)//2,(y1+y2)//2); break
 PY
 }
+# 等界面里出现某段文字 (grep -E), 最多 $2 秒, 每秒查一次; 出现后把那次的界面存到 $3 (模拟器慢时固定 sleep 会偶发漏看)
+wait_ui() { local i=0; while [ $i -lt "$2" ]; do ui > "$3"; grep -qE "$1" "$3" && return 0; sleep 1; i=$((i+1)); done; return 1; }
+# 等 tap_text 找到节点, 最多 $2 秒
+wait_tap() { local i=0 xy=""; while [ $i -lt "$2" ]; do xy=$(tap_text "$1"); [ -n "$xy" ] && { echo "$xy"; return 0; }; sleep 1; i=$((i+1)); done; return 1; }
 echo "# 系统通知实测 ($(adb shell getprop ro.build.version.release | tr -d '\r'), API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))" > "$R"
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
 adb install -r "$APK" >/dev/null || { fail "安装失败"; exit 1; }
@@ -28,13 +32,11 @@ pass "安装预览包"
 # 1. 没权限: 通知页顶上是引导卡
 adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell am start -W -n $ACT --es hxui.demo page >/dev/null
-shot 1-guide 4
-ui > "$OUT/ui-guide.xml"
+wait_ui "通知权限未开" 20 "$OUT/ui-guide.xml"; shot 1-guide 1
 grep -q "通知权限未开" "$OUT/ui-guide.xml" && pass "无权限时显示引导卡 \"通知权限未开\" + \"允许通知\"" || fail "无权限时没看到引导卡"
 # 点 "允许通知" 应弹出系统授权窗
 xy=$(tap_text "允许通知"); [ -n "$xy" ] && adb shell input tap $xy
-shot 1b-permission-dialog 3
-ui > "$OUT/ui-dialog.xml"
+wait_ui "permissioncontroller|Allow|允许" 15 "$OUT/ui-dialog.xml"; shot 1b-permission-dialog 1
 grep -qiE "permissioncontroller|Allow|允许" "$OUT/ui-dialog.xml" && pass "点 \"允许通知\" 弹出系统授权窗" || fail "没弹出系统授权窗"
 xy=$(tap_text 'text="Allow"'); [ -z "$xy" ] && xy=$(tap_text 'text="允许"'); [ -n "$xy" ] && adb shell input tap $xy
 sleep 2
@@ -47,7 +49,19 @@ grep -q "通知权限未开" "$OUT/ui-after.xml" && fail "授权后引导卡还�
 adb shell am force-stop $PKG
 adb shell am start -W -n $ACT --es hxui.demo all >/dev/null
 shot 2-page 4
-adb shell dumpsys notification --noredact > "$OUT/dumpsys-notification.txt"
+# 组摘要由系统稍后补上: 最多等 10 秒, 直到 demo.room 组里出现带 FLAG_GROUP_SUMMARY 的那条
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  adb shell dumpsys notification --noredact > "$OUT/dumpsys-notification.txt"
+  python3 - "$OUT/dumpsys-notification.txt" <<'PY' && break
+import re,sys
+s=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
+for b in re.split(r'NotificationRecord\(', s)[1:]:
+    f=re.search(r'\n\s*flags=0x([0-9a-fA-F]+)', b); g=re.search(r'groupKey=\S*demo\.room', b)
+    if f and g and int(f.group(1),16) & 0x200: sys.exit(0)
+sys.exit(1)
+PY
+  sleep 1
+done
 D="$OUT/dumpsys-notification.txt"
 n=$(grep -c "NotificationRecord(.*pkg=$PKG" "$D"); echo "  (通知栏里本应用记录 $n 条)" >> "$R"
 [ "$n" -ge 8 ] && pass "发出 $n 条 (普通, 大文本, 大图, 进度, 带按钮, 分组 3 条 + 组摘要)" || fail "只看到 $n 条通知"
@@ -81,7 +95,7 @@ adb shell input swipe 540 600 540 1500 300; shot 3b-shade-expanded 2
 adb shell am force-stop $PKG
 adb shell am start -W -n $ACT --es hxui.demo plain >/dev/null; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell cmd statusbar expand-notifications; sleep 2
-xy=$(tap_text "今晚八点开会")
+xy=$(wait_tap "今晚八点开会" 10)
 if [ -n "$xy" ]; then adb shell input tap $xy; shot 4-tapped 3; ui > "$OUT/ui-tapped.xml"
   grep -q "notify/plain" "$OUT/ui-tapped.xml" && pass "点通知回到预览端, 收到路由 notify/plain" || fail "点通知后没看到路由"
 else fail "通知栏里没找到要点的通知"; fi
