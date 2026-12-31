@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.6.0")
+    implementation("io.github.hengxin666:hx-ui-kt:0.7.0")
 }
 ```
 
@@ -99,6 +99,20 @@ intent.hxNotifyRoute()?.let { route -> navigate(route) }
 ```
 
 `n.status` 是 Compose 状态 (Ready / NeedsPermission / AppBlocked / ChannelBlocked / Unsupported), 从系统设置回来自动刷新; `n.request()` 能弹授权窗就弹, 拒过两次后进应用通知设置, 渠道被关进渠道设置。桌面端恒为 Unsupported, `post` 返回 -1。
+
+### 聊天与 Agent 协作件: 静 (0.7.0 起)
+
+回答无气泡纯排版, 过程收成一行步骤, Agent 之间的交接收成一行, 证据链与需要你的卡; 弹层与详情页从触发它的行或岛容器变换长出来。颜色只从令牌派生, 不加令牌; 西文与数字跟 `HxLook.font` (默认 Inter)。规则见 `docs/hx-ui-kt.md` 11。
+
+```kotlin
+HxAnswer("Codex", role = "负责人") {
+    HxAnswerText("收到。先做协议和服务端。")
+    HxHandoff("委派 Claude Code", summary = "安卓证据链", trailing = "第 2 轮", anchor = hand) { open = true }
+    HxLiveStep(HxLive("在跑服务端测试", "第 3 步，共 5 步"))
+}
+HxTrace("3 步，用时 15 秒", steps)                       // 收起一行, 点开细线时间线
+HxRiseSheet(open, { open = false }, anchor = hand) { HxSheetHeader("Codex → Claude Code"); HxDialogue(entries) }
+```
 
 本地联调 (改库的同时看使用方): 在使用方的 `settings.gradle.kts` 里 `includeBuild("../HX-UI-KT")`, Gradle 用本地源码替换 `io.github.hengxin666:hx-ui-kt`, 不用子模块。
 

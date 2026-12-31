@@ -32,7 +32,21 @@ tasks.register<JavaExec>("previewShots") {
     group = "verification"
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("com.hengxin.hxui.gallery.PreviewShotKt")
-    args(layout.buildDirectory.dir("preview-shots").get().asFile.path)
+    // -PshotOnly=home,chat 只出这几屏
+    args(listOfNotNull(layout.buildDirectory.dir("preview-shots").get().asFile.path, providers.gradleProperty("shotOnly").orNull))
+    environment("FONTCONFIG_FILE", file("fontconfig/fonts.conf").absolutePath)
+    systemProperty("java.awt.headless", "true")
+    maxHeapSize = "1g"
+}
+
+// 聊天与协作 7 屏 x 静 深浅, 与新稿同尺寸 (390x844dp, 2x): gallery/build/chat-shots/*.png
+tasks.register<JavaExec>("chatShots") {
+    group = "verification"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.hengxin.hxui.gallery.ChatShotKt")
+    // -PchatOnly=Room,Topic 只出这几屏
+    args(listOfNotNull(layout.buildDirectory.dir("chat-shots").get().asFile.path, providers.gradleProperty("chatOnly").orNull))
+    environment("FONTCONFIG_FILE", file("fontconfig/fonts.conf").absolutePath)
     systemProperty("java.awt.headless", "true")
     maxHeapSize = "1g"
 }
