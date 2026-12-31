@@ -27,8 +27,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 private const val PCT = 100
-private val PART_GAP = 1.dp
-private val LEGEND_DOT = 6.dp
+private val PART_GAP = 2.dp
+private val LEGEND_DOT = 7.dp
+/** 占比条的默认高 (新稿状态码条 8dp)。 */
+val SHARE_H = 8.dp
 
 /** 刻度条的一段: fraction 是占整条的比例 (0..1), label 进图例。 */
 data class TickPart(val fraction: Float, val color: Color, val label: String = "")
@@ -38,11 +40,11 @@ data class Readout(val label: String, val value: String)
 
 /**
  * 占比条: 一根连续细条, 圆头, 按 parts 依次接上 (同一个总量里的几个来源), 剩下的是空轨, 一眼看出还剩多少;
- * 段色经 [StillInk.part]: 警告 / 严重色 (失败, 5xx) 照画, 其余按灰阶由亮到暗 (静, 不用彩虹); 段间留 1dp 缝。
+ * 段色经 [StillInk.part]: 警告 / 严重色 (失败, 5xx) 照画, 其余按灰阶由亮到暗 (静, 不用彩虹); 段间留 2dp 缝。
  * 只有一段时就是用量条 (要按阈值自动上色用 [Meter])。
  */
 @Composable
-fun TickMeter(parts: List<TickPart>, modifier: Modifier = Modifier, height: Dp = Still.BAR_STRONG) {
+fun TickMeter(parts: List<TickPart>, modifier: Modifier = Modifier, height: Dp = SHARE_H) {
     val st = stillInk()
     Canvas(modifier.fillMaxWidth().height(height)) {
         val r = CornerRadius(size.height / 2)
@@ -69,8 +71,8 @@ fun TickLegend(parts: List<TickPart>, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         parts.withIndex().filter { it.value.label.isNotEmpty() }.forEach { (k, part) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                androidx.compose.foundation.layout.Box(Modifier.size(LEGEND_DOT).clip(RoundedCornerShape(1.dp)).background(st.part(k, part.color)))
-                Text("${part.label} ${(part.fraction * PCT).roundToInt()}%", c.textSecondary, 12)
+                androidx.compose.foundation.layout.Box(Modifier.size(LEGEND_DOT).clip(RoundedCornerShape(2.dp)).background(st.part(k, part.color)))
+                StillText("${part.label} ${(part.fraction * PCT).roundToInt()}%", c.textSecondary, 12f)
             }
         }
     }

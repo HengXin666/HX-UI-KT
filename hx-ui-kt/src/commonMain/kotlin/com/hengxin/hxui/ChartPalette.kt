@@ -78,18 +78,18 @@ fun chartPaletteOf(c: AioaColors, dark: Boolean): ChartPalette {
     val bgs = listOf(c.background, c.surface)
     fun fix(x: Color) = ensureContrast(x, bgs, dark)
     val ramp = Still.RAMP.map { fix(lerp(c.surface, c.text, it)) }
-    val primary = ramp[0]
+    val primary = fix(c.textSecondary)
     val strong = fix(c.text)
     val warning = fix(c.warning)
     val danger = fix(c.danger)
     val neutral = fix(c.textSecondary)
     val track = c.surfaceAlt
     // 顺序: 历史线灰, 主字色, 两档暗灰 (亮度拉开, 相邻可分)
-    val series = listOf(primary, strong, ramp[1], ramp[2])
+    val series = listOf(primary, strong, ramp[0], ramp[1])
     val heat = listOf(track) + (1..HEAT_STOPS.size).map { heatTint(track, c.text, it) }
     return ChartPalette(
         primary = primary, accent = strong, success = primary, warning = warning, danger = danger, neutral = neutral,
-        teal = ramp[1], amber = ramp[1], green = ramp[2], series = series, heat = heat,
+        teal = ramp[0], amber = ramp[0], green = ramp[1], series = series, heat = heat,
         grid = c.border, axis = c.textSecondary, track = track, dark = dark,
     )
 }

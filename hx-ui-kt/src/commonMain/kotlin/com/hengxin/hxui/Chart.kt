@@ -138,7 +138,7 @@ fun LineChart(
             label(loText, x(lo) + 8.dp.toPx() + loText.size.width / 2, loY)
         }
         val end = Offset(x(last), y(points[last].value))
-        drawCircle(dot, 3.dp.toPx(), end)
+        nowDot(end, dot)
         if (endLabel != null && active == null) {
             val t = measurer.measure(endLabel, small.copy(color = dot))
             drawText(t, topLeft = Offset((end.x - t.size.width).coerceAtLeast(left), (end.y - t.size.height - 6.dp.toPx()).coerceAtLeast(0f)))

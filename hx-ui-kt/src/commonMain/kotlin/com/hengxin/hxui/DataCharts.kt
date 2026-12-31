@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -30,21 +32,24 @@ import kotlin.math.roundToInt
 
 val DATA_CHART_H = 64.dp
 private val AXIS_W = 30.dp
-private val TICK_ROW = 16.dp
+// 图下刻度行: 离图 8dp, 11sp 字 (新稿 axis2 margin-top 8), 字的中线在图底下 13.5dp
+private val TICK_ROW = 19.dp
+private val TICK_MID = 13.5.dp
 private const val LINE_ALPHA = 0.55f
 private const val PAD = 0.12f
-private const val LABEL_SP = 10
+private const val LABEL_SP = 11
+private val PLAIN_GAP = 4.dp
 private const val BAR_W = 0.62f
 // 状态格: 格高, 格间缝, 圆角
-val STATUS_H = 18.dp
+val STATUS_H = 22.dp
 /** 状态格与细刻度条的格缝。 */
-val STATUS_GAP = 1.5.dp
-private val CELL_R = 1.5.dp
+val STATUS_GAP = 2.dp
+private val CELL_R = 2.dp
 
 /** 区间色块: from / to 是横向比例 (0..1), label 写在色块左上。 */
 data class ChartBand(val from: Float, val to: Float, val label: String = "")
 
-/** 横轴刻度: at 是横向比例 (0..1); now 的刻度加粗加亮。 */
+/** 横轴刻度: at 是横向比例 (0..1); now 标出这一格是 "现在" (读屏与对齐用, 画法同其他刻度)。 */
 data class ChartTick(val at: Float, val label: String, val now: Boolean = false)
 
 private class Ink(val line: Color, val faint: Color, val text: Color, val strong: Color, val tm: TextMeasurer, val chart: ChartInk)
@@ -53,7 +58,7 @@ private class Ink(val line: Color, val faint: Color, val text: Color, val strong
 private fun ink(): Ink {
     val c = Aioa.colors
     val ci = chartInk()
-    return Ink(c.textSecondary.copy(alpha = LINE_ALPHA), ci.grid, c.textSecondary, c.text, rememberTextMeasurer(), ci)
+    return Ink(c.textSecondary.copy(alpha = LINE_ALPHA), ci.grid, c.textTertiary, c.text, rememberTextMeasurer(), ci)
 }
 
 private fun DrawScope.label(k: Ink, s: String, x: Float, y: Float, color: Color = k.text, bold: Boolean = false, right: Boolean = false) {
@@ -76,8 +81,17 @@ private fun DrawScope.axis(k: Ink, marks: List<Triple<Float, String, Color>>) {
     }
 }
 
+/** 横轴刻度: 起点靠左, 终点靠右, 中间的居中; 一律三级字 (新稿 axis2)。 */
 private fun DrawScope.drawTicks(k: Ink, ticks: List<ChartTick>, w: Float, y: Float) {
-    ticks.forEach { t -> label(k, t.label, t.at * w - if (t.at > 0f) 6.dp.toPx() else 0f, y, if (t.now) k.strong else k.text, bold = t.now) }
+    ticks.forEach { t ->
+        val r = k.tm.measure(t.label, TextStyle(fontSize = LABEL_SP.sp, color = k.text, fontFeatureSettings = "tnum"))
+        val x = when {
+            t.at <= 0f -> 0f
+            t.at >= 1f -> w - r.size.width
+            else -> t.at * w - r.size.width / 2f
+        }
+        drawText(r, topLeft = Offset(x.coerceIn(0f, (size.width - r.size.width).coerceAtLeast(0f)), y - r.size.height / 2f))
+    }
 }
 
 /**
@@ -144,7 +158,7 @@ fun TrendChart(
             }
         }
         val stroke = 1.5f.dp.toPx()
-        drawPath(Path().apply { addPath(line); lineTo(pts.last().x, h); lineTo(0f, h); close() }, st.fade(st.line, t0, h))
+        drawPath(Path().apply { addPath(line); lineTo(pts.last().x, h); lineTo(0f, h); close() }, st.fade(st.now, t0, h))
         drawPath(line, st.line, style = Stroke(stroke, cap = StrokeCap.Round))
         if (now < 1f) drawLine(st.hair, Offset(nowX, t0), Offset(nowX, h), 1f)
         val cur = pts.last()
@@ -157,7 +171,7 @@ fun TrendChart(
             drawPath(f, dot, style = Stroke(stroke, pathEffect = DASH))
         }
         target?.let { drawCircle(st.now, 3.5f.dp.toPx(), Offset(w, y(it)), style = Stroke(stroke)) }
-        drawCircle(dot, 3.dp.toPx(), cur)
+        nowDot(cur, dot)
         val marks = buildList {
             add(Triple(y(past.last()), fmt(past.last()) + unit, k.strong))
             add(Triple(y(top), fmt(top) + unit, k.text))
@@ -165,14 +179,15 @@ fun TrendChart(
             target?.let { add(Triple(y(it), fmt(it), k.strong)) }
         }
         axis(k, marks)
-        if (ticks.isNotEmpty()) drawTicks(k, ticks, w, h + 9.dp.toPx())
+        if (ticks.isNotEmpty()) drawTicks(k, ticks, w, h + TICK_MID.toPx())
         read.point(past.size, 0f, nowX.coerceAtLeast(1f))?.let { i -> chartTip(k.tm, pts[i], tip?.invoke(i) ?: (fmt(past[i]) + unit), if (i == past.lastIndex) dot else st.line, st.now, bg, t0, h) }
     }
 }
 
 /**
- * 柱图: 历史柱是中性深灰, 只有 current 那根是主字色并在头上标值 (accent 只认警告 / 严重色, 过线时给这一根), target 是灰虚线并标在轴上;
- * labels 与柱一一对应, 空串不画, 当前刻度加亮; 按住横拖逐根读数 (tip 给第 i 根的文字, 默认写 刻度 + 数值)。
+ * 柱图: 历史柱是中性深灰, 只有 current 那根是主字色 (accent 只认警告 / 严重色, 过线时给这一根), 按住横拖逐根读数 (tip 给第 i 根的文字, 默认写 刻度 + 数值)。
+ * axis 为真是数据卡画法: 右轴标上沿与 0, 两条发丝线, 当前柱头上标值, target 是灰虚线, labels 与柱一一对应写在柱下;
+ * axis 为假是新稿的整宽柱: 不画轴与网格, 柱只有顶部圆角, 柱缝更窄, 横轴只写 ticks (起点, 中段, "现在")。
  */
 @Composable
 fun FocusBars(
@@ -188,6 +203,8 @@ fun FocusBars(
     unit: String = "",
     height: Dp = DATA_CHART_H,
     tip: ((Int) -> String)? = null,
+    axis: Boolean = true,
+    ticks: List<ChartTick> = emptyList(),
 ) {
     if (values.isEmpty()) return
     val k = ink()
@@ -196,28 +213,36 @@ fun FocusBars(
     val bg = Aioa.colors.background
     val (read, touch) = rememberChartRead(values)
     val top = hi ?: (listOfNotNull(values.max(), target).max().takeIf { it > lo } ?: (lo + 1f))
-    Canvas(modifier.fillMaxWidth().height(height + if (labels.isEmpty()) 0.dp else TICK_ROW).then(touch)) {
-        val w = size.width - AXIS_W.toPx()
+    val below = labels.isNotEmpty() || ticks.isNotEmpty()
+    Canvas(modifier.fillMaxWidth().height(height + if (below) TICK_ROW else 0.dp).then(touch)) {
+        val w = if (axis) size.width - AXIS_W.toPx() else size.width
         val h = height.toPx()
-        val t0 = 12.dp.toPx()
+        val t0 = if (axis) 12.dp.toPx() else 0f
         fun y(v: Float) = t0 + (top - v.coerceIn(lo, top)) / (top - lo) * (h - t0)
-        listOf(top, lo).forEach { drawLine(st.hair, Offset(0f, y(it)), Offset(w, y(it)), 1f) }
+        if (axis) listOf(top, lo).forEach { drawLine(st.hair, Offset(0f, y(it)), Offset(w, y(it)), 1f) }
         val slot = w / values.size
-        val bw = slot * BAR_W
-        val r = CornerRadius(2.dp.toPx())
+        val bw = if (axis) slot * BAR_W else slot - PLAIN_GAP.toPx()
+        val r = 2.dp.toPx()
         val focus = read.slot(values.size, 0f, w) ?: current
         values.forEachIndexed { i, v ->
             val vy = y(v)
-            drawRoundRect(if (i == current) lit else if (i == focus) st.line else st.hist, Offset(i * slot + (slot - bw) / 2, vy), Size(bw, (h - vy).coerceAtLeast(1f)), r)
+            val col = if (i == current) lit else if (i == focus) st.line else st.hist
+            val x = i * slot + (slot - bw) / 2
+            val bh = (h - vy).coerceAtLeast(1f)
+            if (axis) drawRoundRect(col, Offset(x, vy), Size(bw, bh), CornerRadius(r))
+            else drawPath(Path().apply { addRoundRect(RoundRect(Rect(x, vy, x + bw, h), topLeft = CornerRadius(r), topRight = CornerRadius(r))) }, col)
             labels.getOrNull(i)?.takeIf { it.isNotEmpty() }?.let { s ->
                 label(k, s, i * slot + slot / 2 - 5.dp.toPx(), h + 9.dp.toPx(), if (i == focus) k.strong else k.text, bold = i == focus)
             }
         }
-        target?.let { drawLine(k.line, Offset(0f, y(it)), Offset(w, y(it)), 1f, pathEffect = DASH) }
-        if (!read.active) values.getOrNull(current)?.let { v -> label(k, fmt(v), current * slot + slot / 2 - 6.dp.toPx(), y(v) - 8.dp.toPx(), k.strong, bold = true) }
-        axis(k, listOfNotNull(Triple(y(top), fmt(top) + unit, k.text), Triple(y(lo), fmt(lo), k.text), target?.let { Triple(y(it), fmt(it), k.text) }))
+        if (ticks.isNotEmpty()) drawTicks(k, ticks, w, h + TICK_MID.toPx())
+        if (axis) {
+            target?.let { drawLine(k.line, Offset(0f, y(it)), Offset(w, y(it)), 1f, pathEffect = DASH) }
+            if (!read.active) values.getOrNull(current)?.let { v -> label(k, fmt(v), current * slot + slot / 2 - 6.dp.toPx(), y(v) - 8.dp.toPx(), k.strong, bold = true) }
+            axis(k, listOfNotNull(Triple(y(top), fmt(top) + unit, k.text), Triple(y(lo), fmt(lo), k.text), target?.let { Triple(y(it), fmt(it), k.text) }))
+        }
         read.slot(values.size, 0f, w)?.let { i ->
-            chartTip(k.tm, Offset(i * slot + slot / 2, y(values[i])), tip?.invoke(i) ?: (labels.getOrNull(i)?.takeIf { it.isNotEmpty() }?.let { "$it  " }.orEmpty() + fmt(values[i]) + unit), if (i == current) lit else st.line, st.now, bg, t0, h)
+            chartTip(k.tm, Offset(i * slot + slot / 2, y(values[i])), tip?.invoke(i) ?: (labels.getOrNull(i)?.takeIf { it.isNotEmpty() }?.let { "$it  " }.orEmpty() + fmt(values[i]) + unit), if (i == current) lit else st.line, st.now, bg, minOf(y(values[i]), SPARK_BAND.toPx()), h)
         }
     }
 }
@@ -231,11 +256,11 @@ enum class CellStatus(val label: String) { Up("正常"), Degraded("降级"), Dow
 @Composable
 private fun statusColors(): Map<CellStatus, Color> {
     val st = stillInk()
-    return mapOf(CellStatus.Up to st.part(2), CellStatus.Degraded to st.warn, CellStatus.Down to st.crit, CellStatus.NoData to st.track)
+    return mapOf(CellStatus.Up to st.hist, CellStatus.Degraded to st.warn, CellStatus.Down to st.crit, CellStatus.NoData to st.track)
 }
 
 /**
- * 状态格 (可用率, 心跳): 一格一个时段, 细格 + 小缝 + 1.5dp 圆角, 正常是灰, 只有出事的格着色, 一眼看出哪段出过事;
+ * 状态格 / 在线条 (可用率, 心跳): 一格一个时段, 细格 + 2dp 缝 + 2dp 圆角, 正常是历史灰, 只有出事的格着色, 一眼看出哪段出过事;
  * ticks 标在格下 (起点时间, "现在")。放在 [DataCard] 里时配 chartBelow 铺满。
  */
 @Composable
@@ -250,7 +275,7 @@ fun StatusCells(cells: List<CellStatus>, modifier: Modifier = Modifier, ticks: L
         val h = height.toPx()
         val r = CornerRadius(CELL_R.toPx())
         cells.forEachIndexed { i, s -> drawRoundRect(colors.getValue(s), Offset(i * (cw + gap), 0f), Size(cw, h), r) }
-        if (ticks.isNotEmpty()) drawTicks(k, ticks, size.width, h + 9.dp.toPx())
+        if (ticks.isNotEmpty()) drawTicks(k, ticks, size.width, h + TICK_MID.toPx())
     }
 }
 

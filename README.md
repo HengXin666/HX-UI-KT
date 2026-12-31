@@ -50,6 +50,15 @@ TickMeter(listOf(TickPart(.82f, c.text, "2xx"), TickPart(.02f, c.danger, "5xx"))
 FocusBars(perHour, labels = hours)                // 历史深灰, 当前一根主字色, 按住逐根读数
 ```
 
+静皮肤 (可选, 深浅两套) 与照新稿拼整屏的版式件 (`StillStat` 大数字块, `QuotaRow` 额度行, `MeterRows` 用量行, `AlertRow` 告警行, `LaneChart` 时间轴, `LineTabs` / `StillSegment` / `CapsuleButton`) 见 `docs/hx-ui-kt.md` 7.2:
+
+```kotlin
+HxTheme(Appearance(dark = true), HxStillSkin) {
+    StillStat("36.4", label = "CPU", unit = "%", caption = "4 核 · 负载 1.42", trailing = { MiniSpark(cpu, height = 64.dp, tip = { "${cpu[it]}%" }) })
+    QuotaRow("Workers 请求", 0.41f, caption = "41,022 / 100,000 次 · 按现在的速度，到重置约用到 78%")
+}
+```
+
 0.6.0 删了的参数: `Meter` / `UsageBar` 的 `segments`, `TickMeter` 的 `ticks` / `gap`, `RankBars` 的 `ticks`, 各图表的 `delayMs`, `HeatCells` / `HeatScale` / `Heatmap` 的颜色, `RadialBars` 的 `from` / `to`, `StackBars` 的 `lineColor`; `Neon.kt` 整个删掉。
 
 ### 动图头像 (0.4.0 起)

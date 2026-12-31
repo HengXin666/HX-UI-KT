@@ -9,6 +9,7 @@ import com.hengxin.hxui.preview.Look
 import com.hengxin.hxui.preview.PreviewApp
 import com.hengxin.hxui.preview.PreviewState
 import com.hengxin.hxui.preview.Route
+import com.hengxin.hxui.preview.StillBoard
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 
@@ -18,7 +19,12 @@ private const val SCALE = 2.625f
 private const val SETTLE_MS = 2000L
 private const val FRAME_MS = 50L
 
-/** 预览端截图: 每屏一张手机尺寸 PNG (412x915dp, 2.625x), 参数为输出目录。 */
+/** 静的三屏与组件页按新稿 v4 的手机尺寸 (390x844dp, 2x) 出图, 好与展板逐像素并排。 */
+private const val STILL_W = 390
+private const val STILL_H = 844
+private const val STILL_SCALE = 2f
+
+/** 预览端截图: 每屏一张手机尺寸 PNG (412x915dp, 2.625x; 静的几屏 390x844dp, 2x), 参数为输出目录。 */
 fun main(args: Array<String>) {
     val out = File(args.firstOrNull() ?: "build/preview-shots").apply { mkdirs() }
     val shots = buildList {
@@ -34,17 +40,29 @@ fun main(args: Array<String>) {
         add("permissions-light" to (listOf(Route.Home, Route.Permissions) to Look.Light))
         add("notify" to (listOf(Route.Home, Route.Notify) to Look.Ink))
     }
-    for ((name, spec) in shots) {
-        val (stack, look) = spec
-        val state = PreviewState(stack, look)
-        val scene = ImageComposeScene((W * SCALE).toInt(), (H * SCALE).toInt(), Density(SCALE)) {
-            CompositionLocalProvider(LocalDensity provides Density(SCALE)) { PreviewApp(state) }
+    val still = buildList {
+        for ((look, tag) in listOf(Look.Still to "dark", Look.StillLight to "light")) {
+            for (b in StillBoard.entries) add("still-${b.name.lowercase()}-$tag" to (listOf(Route.Home, Route.Components, Route.Category(Group.Still), Route.Board(b)) to look))
+            add("still-page-$tag" to (listOf(Route.Home, Route.Components, Route.Category(Group.Still)) to look))
         }
-        var t = 0L
-        while (t < SETTLE_MS) { scene.render(t * 1_000_000); t += FRAME_MS }
-        val image = scene.render(SETTLE_MS * 1_000_000)
-        File(out, "$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
-        scene.close()
     }
+    // HXUI_SHOTS=still 只出名字以它开头的几张 (本地对照时省时间); 不设就全出
+    val only = System.getenv("HXUI_SHOTS").orEmpty()
+    for ((name, spec) in shots) if (name.startsWith(only)) shot(out, name, spec.first, spec.second, W, H, SCALE)
+    for ((name, spec) in still) if (name.startsWith(only)) shot(out, name, spec.first, spec.second, STILL_W, STILL_H, STILL_SCALE)
     println("截图输出到 ${out.path}")
+}
+
+private fun shot(out: File, name: String, stack: List<Route>, look: Look, w: Int, h: Int, scale: Float) {
+    val state = PreviewState(stack, look)
+    val scene = ImageComposeScene((w * scale).toInt(), (h * scale).toInt(), Density(scale)) {
+        CompositionLocalProvider(LocalDensity provides Density(scale)) { PreviewApp(state) }
+    }
+    var t = 0L
+    // 中间帧的图也要关, 否则每张截图留下几十张原生位图, 小内存机器上会被 OOM 杀掉
+    while (t < SETTLE_MS) { scene.render(t * 1_000_000).close(); t += FRAME_MS }
+    val image = scene.render(SETTLE_MS * 1_000_000)
+    File(out, "$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+    image.close()
+    scene.close()
 }

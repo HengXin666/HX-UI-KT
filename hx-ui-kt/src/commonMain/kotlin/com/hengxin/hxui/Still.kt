@@ -17,14 +17,14 @@ object Still {
     val BAR_STRONG = 6.dp
     val LANE = 12.dp
     val DOT = 7.dp
-    /** 线下渐隐面最浓处的透明度。 */
-    const val FADE = 0.10f
-    // 灰阶在面与主字色之间的位置: 历史柱, 历史线, 空轨, 小标签; 堆叠段由亮到暗
+    /** 线下渐隐面最浓处的透明度 (新稿 #gfade 0.14)。 */
+    const val FADE = 0.14f
+    /** "现在" 点外圈的透明度 (新稿 r6 描边 0.25)。 */
+    const val RING = 0.25f
+    // 灰阶在面与主字色之间的位置: 历史柱 (#3B3D41), 时间轴段 (#5A5B60); 堆叠段由亮到暗 (#6A6B70 / #4A4B50 / #37383C)
     internal const val HIST = 0.15f
-    internal const val LINE = 0.61f
-    internal const val TRACK = 0.07f
-    internal const val LABEL = 0.35f
-    internal val RAMP = floatArrayOf(LINE, 0.40f, 0.26f, HIST)
+    internal const val LANE_K = 0.30f
+    internal val RAMP = floatArrayOf(0.37f, 0.23f, 0.13f)
 }
 
 /** 读数在阈值上的位置: 正常不着色, 过 [Still.WARN] 警告, 过 [Still.CRIT] 严重; lowerIsWorse 为真时反过来 (电量, 可用率)。 */
@@ -32,7 +32,7 @@ fun stillToneOf(fraction: Float, lowerIsWorse: Boolean = false): DataTone =
     dataToneOf(fraction, if (lowerIsWorse) 1f - Still.WARN else Still.WARN, if (lowerIsWorse) 1f - Still.CRIT else Still.CRIT, lowerIsWorse).let { if (it == DataTone.Ok) DataTone.Neutral else it }
 
 /**
- * 静的墨色: hist 历史柱, line 历史线与正常的条, now "现在" 那一点 / 一根, track 空轨, label 小灰标签, hair 发丝线;
+ * 静的墨色: hist 历史柱, line 历史线与正常的条 (= 次字), now "现在" 那一点 / 一根 (= 主字), track 空轨, label 小灰标签 (= 三级字), lane 时间轴段, hair 发丝线;
  * warn / crit 只在过线时用。调用方传进图表的颜色经 [of] 过滤: 警告色与严重色照画, 其余一律按灰阶画。
  */
 @Immutable
@@ -43,6 +43,7 @@ class StillInk(
     val track: Color,
     val label: Color,
     val hair: Color,
+    val lane: Color,
     val warn: Color,
     val crit: Color,
     private val ramp: List<Color>,
@@ -73,9 +74,9 @@ class StillInk(
         else -> line
     }
 
-    /** 线下的渐隐面。 */
+    /** 线下的渐隐面: 灰线下面用主字色 (新稿 #gfade 是主字色 14%), 语义色线下面用它自己。 */
     fun fade(c: Color, top: Float, bottom: Float): Brush =
-        Brush.verticalGradient(listOf(c.copy(alpha = Still.FADE), Color.Transparent), startY = top, endY = bottom)
+        Brush.verticalGradient(listOf((if (c == line || c in ramp) now else c).copy(alpha = Still.FADE), Color.Transparent), startY = top, endY = bottom)
 }
 
 private fun Color.isUnspecified(): Boolean = this == Color.Unspecified
@@ -87,17 +88,24 @@ fun stillInk(): StillInk {
     val ink = chartInk()
     val pal = chartPalette()
     val dark = Aioa.tokens.dark
-    return remember(c, ink, pal, dark) {
+    val glass = LocalLiuli.current
+    return remember(c, ink, pal, dark, glass) {
         val base = c.surface
         fun gray(k: Float) = ink.fix(lerp(base, c.text, k))
         val warn = ink.fix(c.warning)
         val crit = ink.fix(c.danger)
         StillInk(
-            hist = gray(Still.HIST), line = gray(Still.LINE), now = ink.text(c.text), track = ink.track,
-            label = ink.text(lerp(base, c.text, Still.LABEL)), hair = ink.grid,
+            hist = gray(Still.HIST), line = ink.fix(c.textSecondary), now = ink.text(c.text), track = if (glass) ink.track else c.surfaceHigh,
+            label = ink.text(c.textTertiary), hair = if (c.hairline.alpha > 0f) c.hairline else ink.grid, lane = gray(Still.LANE_K),
             warn = warn, crit = crit, ramp = Still.RAMP.map(::gray),
             warns = setOf(c.warning, warn, pal.warning, ink.text(c.warning)),
             crits = setOf(c.danger, crit, pal.danger, ink.text(c.danger)),
         )
     }
+}
+
+/** "现在" 点: 实心 3.2dp + 外圈 6dp 的淡描边 (新稿的 spark 末点)。 */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.nowDot(at: androidx.compose.ui.geometry.Offset, color: Color) {
+    drawCircle(color.copy(alpha = Still.RING), 6.dp.toPx(), at, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    drawCircle(color, 3.2f.dp.toPx(), at)
 }

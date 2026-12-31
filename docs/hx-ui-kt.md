@@ -101,10 +101,30 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 | `warn` / `crit` | 警告 / 危险令牌 | 只在过线时: 用量到 80% 警告, 到 90% 或失败 / 5xx 严重 |
 
 - 条: 连续细条 4dp (重点 6dp), 圆头, 空轨打底; 不分段, 不彩虹 (`Meter` `UsageBar` `TickMeter`)。占比 (状态码) 是一根堆叠条 + 灰阶图例, 只有失败段着色。
-- 线: 历史灰线 + 极淡渐隐面 (10%), 末端一个主字色点; 柱: 历史深灰, 只有当前那根是主字色; 状态格正常是灰, 只有降级 / 宕机着色; 热力格是空格到主字色的灰阶。
+- 线: 历史灰线 + 极淡渐隐面 (主字色 14%), 末端一个主字色点; 柱: 历史深灰, 只有当前那根是主字色; 状态格正常是灰, 只有降级 / 宕机着色; 热力格是空格到主字色的灰阶。
 - 数字: `BigNumber` 中等字重, 字距收紧, 小灰单位; 层级靠 "大数字 → 一句人话 → 细节", 不靠颜色。
 - 交互: 折线与柱图都能按住或横拖读数 (`ChartRead.kt`, 竖着滑让给外层滚动, 点一下照常进下一层)。
 - 动效: 首帧直接画出, 不描线, 不呼吸, 不荧光; 数值变化走 `HxMotion` (占用条与环 `smooth`, 数字 180ms 滚过去)。
+
+### 7.2 静皮肤与版式件
+
+`HxTheme(Appearance(dark = true 或 false), HxStillSkin)` 换成静的中性阶 (深: 底 #121315 / 面 #1B1C1F / 次面 #232427 / 空轨 #2A2B2F / 主字 #EDEDEB; 浅: #F6F6F4 / #FFFFFF / #EDEDEA / #E4E4E0 / #17181A), 主按钮是主字色实心胶囊, 次按钮是次面胶囊, 朱色只给 "需要你" 与严重。默认皮不变, 静是可选的。
+
+版式件 (`StillParts.kt` `StillControls.kt`), 都照新稿 v4 的 CSS 量出来, 整屏与展板逐 dp 对齐 (差 1-2dp, 来自 Inter 与 Geist 的字形度量):
+
+| 件 | 新稿 | 用途 |
+| --- | --- | --- |
+| `StillText` | 各处 `line-height:1` | 单行字行高等于字号, 中英混排不被回退字体撑高 |
+| `RollingNumber` / `StillStat` | `big` `pair` `hero2` | 大数字 (逐位滚动) + 小灰标签 + 一句人话, 右侧可放迷你走势, 下方可放占用条 |
+| `StatRow` | `quad` | 一排小读数 |
+| `StillSection` / `StillBlock` / `HairLine` / `SectionHead` | `sec2` `blk` 发丝线 `bh` | 区块靠留白与发丝线分, 弹层里用页底色圆角块, 不叠卡中卡 |
+| `QuotaRow` / `MeterRows` | `q` `kv3` | 额度行 (6dp 条 + 人话), 设备用量行 |
+| `AlertRow` / `HairList` | `al` | 告警行: 语义色小点 + 两行字 + › |
+| `LaneChart` | `tl` | Agent 时间轴: 泳道发丝线, 12dp 灰段, 朱色现在线伸出泳道底 |
+| `LineTabs` / `StillSegment` / `CapsuleButton` | `seg2` `sseg` `pri` `sec` | 下划线页签, 胶囊分段, 胶囊按钮 |
+| `AreaTrend` | 走势 | 多系列, 空值断开, 参考线虚线, 按住读每个系列 |
+
+预览端 "组件 → 数据 · 静" 里有每个件和照展板拼的三屏 (需要你 · 数据, 主机详情, CF 额度); `:gallery:previewShots` 按 390x844dp 出 `still-{bell,host,cf,page}-{dark,light}.png`, 可与展板裁图并排。
 
 ## 8. 权限 (#7)
 

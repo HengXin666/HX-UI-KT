@@ -62,11 +62,13 @@ fun MiniSpark(
     val labelHi = if (refs.any { it.label != null && it.value > lo + span / 2 }) labelH else 0.dp
     Canvas(modifier.height(height + band + labelLo + labelHi).then(touch)) {
         val top = band.toPx()
-        val pad = 3.dp.toPx()
+        // 上留 6dp 给 "现在" 点的外圈, 下留 4dp (新稿 spark: y = h - 4 - v * (h - 10))
+        val padTop = 6.dp.toPx()
+        val padBottom = 4.dp.toPx()
         val padHi = labelHi.toPx()
-        val h = size.height - top - pad * 2 - labelLo.toPx() - padHi
+        val h = size.height - top - padTop - padBottom - labelLo.toPx() - padHi
         val dx = size.width / (values.size - 1)
-        val yOf = { v: Float -> top + pad + padHi + (1 - (v - lo) / span) * h }
+        val yOf = { v: Float -> top + padTop + padHi + (1 - (v - lo) / span) * h }
         val pts = values.mapIndexed { i, v -> Offset(i * dx, yOf(v)) }
         refs.forEach { r ->
             val y = yOf(r.value)
@@ -80,14 +82,14 @@ fun MiniSpark(
             }
         }
         val line = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
-        if (!plain) drawPath(Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(0f, size.height); close() }, st.fade(st.line, top, size.height))
+        if (!plain) drawPath(Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(0f, size.height); close() }, st.fade(st.now, top, size.height))
         drawPath(line, st.line, style = Stroke(1.5f.dp.toPx(), cap = StrokeCap.Round))
         if (tip != null) {
             drawCircle(c.background, 2.dp.toPx(), pts.first())
             drawCircle(st.line, 2.dp.toPx(), pts.first(), style = Stroke(1.25f.dp.toPx()))
         }
         lowAt?.takeIf { it in values.indices && it != values.lastIndex }?.let { drawCircle(st.line, 2.75f.dp.toPx(), pts[it], style = Stroke(1.25f.dp.toPx())) }
-        drawCircle(dot, 2.5f.dp.toPx(), pts.last())
+        nowDot(pts.last(), dot)
         val active = read.point(values.size, 0f, size.width, pinned)
         if (tip != null && active != null) chartTip(tm, pts[active], tip(active), if (active == values.lastIndex) dot else st.line, st.now, c.background, top)
     }
