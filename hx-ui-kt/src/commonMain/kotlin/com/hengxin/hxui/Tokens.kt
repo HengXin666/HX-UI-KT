@@ -3,6 +3,7 @@ package com.hengxin.hxui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -38,6 +39,8 @@ data class AioaColors(
     val scrim: Color = Color.Black,
     // 页面底; null = 用 background, 有壁纸时为透明 (见 Wallpaper.kt 的 page)
     val canvas: Color? = null,
+    // 代码块底 (HX-UI --code-bg, seed 皮肤的 codeBg); 没给时同 surfaceAlt
+    val codeBg: Color = surfaceAlt,
     // 第三色 (#255 §4): 名字, @我 淡底, 计数角标; 主色就是 accent
     val tertiary: Color = MatColor.warning,
     // 琉璃亚克力底 (玻璃的暗色调); 有壁纸取色时由主色混进中性色调得来
@@ -70,7 +73,15 @@ data class AioaMetrics(
 )
 
 @Immutable
-data class AioaTokens(val colors: AioaColors, val metrics: AioaMetrics, val dark: Boolean)
+data class AioaTokens(
+    val colors: AioaColors,
+    val metrics: AioaMetrics,
+    val dark: Boolean,
+    // HX-UI 2.33 窗口材质与三档外观 (组件按需读, 不读的画面不变)
+    val shell: HxShell = HxShell.Default,
+    // HX-UI 2.33 基准字号阶
+    val type: HxType = HxType(),
+)
 
 /** 用户在设置页可改的外观, 只是对默认令牌的覆盖。 */
 @Immutable
@@ -89,6 +100,13 @@ data class Appearance(
     val chat: ChatLook = ChatLook.DEFAULT,
     // HX-UI-KT 皮 (#1107, 深色): 实色近黑底, 盖过壁纸取色与系统取色
     val kt: HxKtSkin? = null,
+    // HX-UI 2.33 seed 主题 (14 seed + 对比度, 同 HX-UI data-skin="seed"): 有它时它就是皮肤, 盖过 kt / 壁纸取色 / 系统取色; 主题插件与强调色仍叠在上面
+    val seed: HxSeedTheme? = null,
+    // HX-UI 2.33 外观三档 (平面 / 嵌板 / 壁纸) 与可单独指定的材质 (主题文件的 material; null = 三档自己的)
+    val look: HxShellLook = HxShellLook.Inset,
+    val material: HxMaterial? = null,
+    // HX-UI 2.33 基准字号 (px = sp, 钳到 11..18)
+    val fontSize: Int = HxType.DEFAULT,
 )
 
 /** 系统动态取色给的两色: 主色 (选中, 主按钮, 进度) 与第三色 (名字, 角标)。 */
@@ -134,10 +152,18 @@ data class HxSkin(val light: AioaColors, val dark: AioaColors)
 val LocalSkin = staticCompositionLocalOf { HxUiSkin }
 
 /** 由外观设置与皮肤算出最终令牌。 */
-fun tokensOf(a: Appearance, skin: HxSkin = HxUiSkin): AioaTokens {
+fun tokensOf(a: Appearance, skin: HxSkin = HxUiSkin): AioaTokens = tokensOf(a, skin, a.seed?.let { HxSeed.skin(it) })
+
+/** 皮肤: 有 seed 主题时是它推出来的, 否则是 overrides。 */
+fun skinOf(a: Appearance, overrides: HxSkin = HxUiSkin): HxSkin = a.seed?.let { HxSeed.skin(it) } ?: overrides
+
+private fun tokensOf(a: Appearance, skin: HxSkin, seedSkin: HxSkin?): AioaTokens {
     val dyn = a.dynamic
     val lp = a.liuli
+    val shell = HxShell.of(a.look, a.material)
     val default = when {
+        // seed 皮肤本身就是完整主题; 平面档内容面没有描边, 发丝边不画
+        seedSkin != null -> (if (a.dark) seedSkin.dark else seedSkin.light).let { if (shell.sheetEdge) it else it.copy(hairline = Color.Transparent) }
         a.dark && a.kt != null -> HxKt.dark(a.kt)
         !a.dark -> skin.light
         lp != null -> skin.dark.copy(
@@ -159,7 +185,7 @@ fun tokensOf(a: Appearance, skin: HxSkin = HxUiSkin): AioaTokens {
     } else {
         AioaMetrics(radius = a.radius, gap = 12.dp, padding = 16.dp)
     }
-    return AioaTokens(colors, metrics, a.dark)
+    return AioaTokens(colors, metrics, a.dark, shell, HxType.of(a.fontSize))
 }
 
 /** 强调色上的文字色: 近黑与白里 WCAG 对比度更高的那个 (#F43A10 上是近黑 5.1:1, 不是白 3.85:1)。 */
@@ -177,10 +203,13 @@ object Aioa {
     val metrics: AioaMetrics @Composable get() = LocalTokens.current.metrics
 }
 
-/** HX-UI-KT 的主题入口: overrides 是使用方的皮肤 (不给就是 HX-UI 本身), 再叠外观 (主题插件, 取色, 强调色, 圆角, 紧凑)。 */
+/** HX-UI-KT 的主题入口: overrides 是使用方的皮肤 (不给就是 HX-UI 本身; 外观带 seed 主题时由 seed 推出), 再叠外观 (主题插件, 取色, 强调色, 圆角, 紧凑, 材质, 字号)。 */
 @Composable
 fun HxTheme(appearance: Appearance = Appearance(), overrides: HxSkin = HxUiSkin, content: @Composable () -> Unit) {
+    // seed 推导几百次混色, 只在外观或皮肤变了时重算
+    val skin = remember(appearance.seed, overrides) { skinOf(appearance, overrides) }
+    val tokens = remember(appearance, skin) { tokensOf(appearance, skin, appearance.seed?.let { skin }) }
     CompositionLocalProvider(
-        LocalSkin provides overrides, LocalTokens provides tokensOf(appearance, overrides), LocalFonts provides aioaFonts(), LocalChatLook provides appearance.chat, content = content,
+        LocalSkin provides skin, LocalTokens provides tokens, LocalFonts provides aioaFonts(), LocalChatLook provides appearance.chat, content = content,
     )
 }

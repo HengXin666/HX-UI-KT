@@ -17,7 +17,7 @@ compose.desktop {
     application { mainClass = "com.hengxin.hxui.gallery.MainKt" }
 }
 
-// 输出 gallery/build/screenshots/{dark,light,hxkt-indigo,hxkt-ink}.png
+// 输出 gallery/build/screenshots/{dark,light,hxkt-indigo,hxkt-ink,seed-dark,seed-light,seed-nord}.png
 tasks.register<JavaExec>("screenshots") {
     group = "verification"
     classpath = sourceSets["main"].runtimeClasspath

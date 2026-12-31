@@ -20,12 +20,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hengxin.hxui.*
 
-/** 画廊里的一种主题: HX-UI 亮 / 暗, HX-UI-KT 两档品牌色 (深色)。 */
+/** 画廊里的一种主题: HX-UI 亮 / 暗, HX-UI-KT 两档品牌色 (深色), HX-UI 2.33 seed 皮肤 (默认 / 三色扩出的 Nord, 壁纸档 13px)。 */
 enum class Look(val appearance: Appearance) {
     Dark(Appearance(dark = true)),
     Light(Appearance(dark = false)),
     HxktIndigo(Appearance(dark = true, kt = HxKtSkin.Indigo)),
     HxktInk(Appearance(dark = true, kt = HxKtSkin.Ink)),
+    SeedDark(Appearance(dark = true, seed = HxSeedTheme.Default)),
+    SeedLight(Appearance(dark = false, seed = HxSeedTheme.Default)),
+    SeedNord(Appearance(dark = true, seed = HxSeedTheme.from3(HxSeedInput("#2e3440", "#eceff4", "#88c0d0")), look = HxShellLook.Wallpaper, fontSize = 13)),
 }
 
 /** 只用库里的件拼一页样张, 证明库自己能独立渲染。 */
@@ -40,7 +43,7 @@ fun Showcase(look: Look) {
             Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("HX-UI-KT 0.4.1", c.text, 22, weight = FontWeight.SemiBold)
+            Text("HX-UI-KT 0.5.0", c.text, 22, weight = FontWeight.SemiBold)
             Text("Look: ${look.name}", c.textSecondary, 13)
             SectionTitle("按钮")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -66,7 +69,7 @@ fun Showcase(look: Look) {
                 SoftTag("beta", c.accent)
                 StatusTag("运行中", c.success)
             }
-            KitNotice("令牌只认 HX-UI 2.29.0, 使用方主题经 HxTheme 的 overrides 注入。", KitTone.Primary, title = "提示")
+            KitNotice("令牌只认 HX-UI ${HxUi.VERSION}, 使用方主题经 HxTheme 的 overrides 或 seed 注入。", KitTone.Primary, title = "提示")
             SectionTitle("进度与图表")
             ProgressBar(0.62f)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -1,10 +1,11 @@
-// 由 tokens/ 下锁定版本的 HX-UI 令牌副本生成 HxUiTokens.kt 与 HxVariants.kt。
+// 由 tokens/ 下锁定版本的 HX-UI 令牌副本生成 HxUiTokens.kt, HxVariants.kt, HxSeedTokens.kt 与测试样例 SeedCases.kt (seed-cases.json 由 tools/seed-cases.mjs 从 HX-UI 算出)。
 // node tools/gen-tokens.mjs        重新生成
 // node tools/gen-tokens.mjs --check  只核对生成物与仓里一致 (CI 用)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { tokensKt, variantsKt } from "./theme/hx-ui-kt.mjs";
+import { existsSync } from "node:fs";
+import { casesKt, seedKt, tokensKt, variantsKt } from "./theme/hx-ui-kt.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const KIT = "hx-ui-kt/src/commonMain/kotlin/com/hengxin/hxui";
@@ -19,7 +20,13 @@ if (tokens.version !== lock.version) throw new Error(`${dir}/tokens.json 是 ${t
 const out = {
   [`${KIT}/HxUiTokens.kt`]: tokensKt(tokens, lock.skin),
   [`${KIT}/HxVariants.kt`]: variantsKt(components),
+  [`${KIT}/HxSeedTokens.kt`]: seedKt(tokens),
 };
+const casesPath = `${dir}/seed-cases.json`;
+if (!existsSync(join(ROOT, casesPath))) throw new Error(`缺 ${casesPath}, 跑 node tools/seed-cases.mjs <HX-UI ${lock.version} 检出>`);
+const cases = JSON.parse(read(casesPath));
+if (cases.version !== lock.version) throw new Error(`${casesPath} 是 ${cases.version}, 锁的是 ${lock.version}`);
+out["hx-ui-kt/src/commonTest/kotlin/com/hengxin/hxui/SeedCases.kt"] = casesKt(cases);
 const check = process.argv.includes("--check");
 let bad = 0;
 for (const [p, text] of Object.entries(out)) {

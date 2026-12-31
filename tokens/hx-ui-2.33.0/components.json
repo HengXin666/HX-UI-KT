@@ -154,6 +154,21 @@
         "variant": "default"
       }
     },
+    "metric": {
+      "variant": [
+        "card",
+        "plain"
+      ],
+      "size": [
+        "sm",
+        "default",
+        "lg"
+      ],
+      "default": {
+        "variant": "card",
+        "size": "default"
+      }
+    },
     "track": {
       "size": [
         "sm",
@@ -189,6 +204,15 @@
         "variant": "default"
       }
     },
+    "timeline": {
+      "density": [
+        "default",
+        "compact"
+      ],
+      "default": {
+        "density": "default"
+      }
+    },
     "toggle": {
       "variant": [
         "default",
@@ -202,6 +226,16 @@
       "default": {
         "variant": "default",
         "size": "default"
+      }
+    },
+    "toolbar": {
+      "variant": [
+        "default",
+        "outline",
+        "muted"
+      ],
+      "default": {
+        "variant": "default"
       }
     },
     "row": {

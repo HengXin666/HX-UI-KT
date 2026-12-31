@@ -21,12 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hengxin.hxui.*
 
-/** 预览端能切的外观: HX-UI-KT 两档品牌色 (规范只做深色), 再加 HX-UI 本身的暗与亮。 */
+/** 预览端能切的外观: HX-UI-KT 两档品牌色 (规范只做深色), 再加 HX-UI 本身的暗与亮, 与 HX-UI 2.33 的 seed 皮肤 (默认 seed)。 */
 enum class Look(val label: String, val appearance: Appearance) {
     Ink("Ink", Appearance(dark = true, kt = HxKtSkin.Ink)),
     Indigo("Indigo", Appearance(dark = true, kt = HxKtSkin.Indigo)),
     Dark("HX-UI 暗", Appearance(dark = true)),
     Light("HX-UI 亮", Appearance(dark = false)),
+    Seed("Seed", Appearance(dark = true, seed = HxSeedTheme.Default)),
 }
 
 /** 一屏界面。深度决定 KitPages 推入还是返回。 */
@@ -88,7 +89,7 @@ fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
 @Composable
 private fun HomePage(state: PreviewState) {
     val c = Aioa.colors
-    PageFrame("HX-UI-KT", onBack = null, sub = "v0.4.1 预览", gap = 24.dp) {
+    PageFrame("HX-UI-KT", onBack = null, sub = "v0.5.0 预览", gap = 24.dp) {
         Column(Modifier.hxAppear(0).padding(top = 8.dp)) {
             Text("组件, 令牌, 动效", c.text, 28, weight = FontWeight.SemiBold, maxLines = 2)
             Text("HX-UI 的 Compose 实现, 令牌锁定 HX-UI ${HxUi.VERSION}。点开每一项都能上手摸。", c.textSecondary, 15, maxLines = 3)
@@ -139,7 +140,7 @@ private fun AboutPage(onBack: () -> Unit) {
     PageFrame("关于", onBack = onBack) {
         KitFacts(
             listOf(
-                KitFact("库", "io.github.hengxin666:hx-ui-kt:0.4.1"),
+                KitFact("库", "io.github.hengxin666:hx-ui-kt:0.5.0"),
                 KitFact("令牌", "HX-UI ${HxUi.VERSION} · ${HxUi.SKIN}"),
                 KitFact("目标", "Android 8.0+ / 桌面 JVM"),
                 KitFact("许可", "Apache-2.0"),
@@ -153,7 +154,7 @@ private fun AboutPage(onBack: () -> Unit) {
             maven("https://hengxin666.github.io/HX-UI-KT/maven")
 
             // build.gradle.kts
-            implementation("io.github.hengxin666:hx-ui-kt:0.4.1")
+            implementation("io.github.hengxin666:hx-ui-kt:0.5.0")
 
             HxTheme(Appearance(dark = true, kt = HxKtSkin.Ink)) {
                 HxButton("OK", onClick = {})

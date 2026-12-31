@@ -1,6 +1,6 @@
 # HX-UI-KT
 
-[HX-UI](https://github.com/HengXin666/HX-UI) 的 Compose Multiplatform 实现 (安卓 + 桌面): 令牌, 动效 (`HxMotion`), 与业务无关的基础件和图表。包名 `com.hengxin.hxui`, 主题入口 `HxTheme`。令牌只认锁定的 HX-UI 2.29.0 (`tokens/`)。
+[HX-UI](https://github.com/HengXin666/HX-UI) 的 Compose Multiplatform 实现 (安卓 + 桌面): 令牌, 动效 (`HxMotion`), 与业务无关的基础件和图表。包名 `com.hengxin.hxui`, 主题入口 `HxTheme`。令牌只认锁定的 HX-UI 2.33.0 (`tokens/`), 含 seed 皮肤, 窗口材质与基准字号。
 
 ## 引用
 
@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.4.1")
+    implementation("io.github.hengxin666:hx-ui-kt:0.5.0")
 }
 ```
 
@@ -26,6 +26,18 @@ dependencies {
 HxTheme(Appearance(dark = true)) { HxButton("OK", onClick = {}) }
 // 使用方自己的皮肤经 overrides 注入, 不进库
 HxTheme(appearance, overrides = HxSkin(myLight, myDark)) { ... }
+```
+
+### seed 主题, 材质与字号 (0.5.0 起, HX-UI 2.33.0)
+
+14 个 seed 加对比度推出整套颜色, 与 Web 的 `data-skin="seed"` 逐位一致 (规范 `docs/hx-ui-kt.md` 9.2)。
+
+```kotlin
+val nord = HxSeeds.of(themeFile.dark.seeds)                  // 主题文件 (hxTheme 1) 的 14 个 seed, #RRGGBB(AA)
+HxTheme(Appearance(dark = true, seed = HxSeedTheme(nord, contrast = 0.5), look = HxShellLook.Inset, fontSize = 13)) { ... }
+HxSeedTheme.from3(HxSeedInput(bg = "#2e3440", fg = "#eceff4", accent = "#88c0d0"))   // 只给三色
+HxSeed.derive(nord, 0.5)                                       // HX-UI 变量名 -> hex, 给非 Compose 的地方
+Aioa.tokens.shell.level.sheetGap; Aioa.tokens.type.sm          // 材质数值与字号阶
 ```
 
 ### 动图头像 (0.4.0 起)
@@ -74,8 +86,8 @@ intent.hxNotifyRoute()?.let { route -> navigate(route) }
 | `hx-ui-kt/` | 库 (KMP: `androidTarget` + `jvm("desktop")`) |
 | `preview-ui/` `preview/` | 安卓预览端: 组件, 令牌, 动效, 系统通知都能点开体验。`./gradlew :preview:assembleRelease` 出可安装包; 各页截图 `:gallery:previewShots` (桌面按手机尺寸画同一份页面) |
 | `gallery/` | 桌面画廊: `./gradlew :gallery:run -PdesktopOnly=true`; 截图 `:gallery:screenshots` |
-| `tokens/` | 锁定版本的 HX-UI 令牌副本 (`hx-ui.lock.json` + `hx-ui-2.29.0/`) |
-| `tools/` | `notify-e2e/run.sh` (模拟器上的通知实测, CI 的 notify-e2e 任务), `gen-tokens.mjs` (由令牌副本生成 `HxUiTokens.kt` `HxVariants.kt`, `--check` 核对), `check-boundary.mjs` (库不引用使用方代码) |
+| `tokens/` | 锁定版本的 HX-UI 令牌副本 (`hx-ui.lock.json` + `hx-ui-2.33.0/`, 含 seed 推导样例 `seed-cases.json`) |
+| `tools/` | `notify-e2e/run.sh` (模拟器上的通知实测, CI 的 notify-e2e 任务), `gen-tokens.mjs` (由令牌副本生成 `HxUiTokens.kt` `HxVariants.kt` `HxSeedTokens.kt` 与测试样例, `--check` 核对), `seed-cases.mjs` (升 HX-UI 时用 HX-UI 自己的 seed 函数重算样例), `check-boundary.mjs` (库不引用使用方代码) |
 | `docs/` | 视觉与动效规范 `hx-ui-kt.md`, 发布 `publishing.md` |
 
 ## 构建
