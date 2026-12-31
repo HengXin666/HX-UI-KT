@@ -26,26 +26,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
-private val RANK_BAR_H = 6.dp
 private val RANK_SUB_MAX = 140.dp
 
 /** 排行条的一项: fraction 是占最大项的比例 (0..1); tone 为空用整组的 accent (出错的项给 danger)。 */
 data class RankItem(val label: String, val value: String, val fraction: Float, val sub: String = "", val tone: Color? = null)
 
 /**
- * 排行条: 一项一行, 名称 (可带一行灰小字) + 右侧等宽数值 (unit 跟在数值后, 灰小字), 下面一条细刻度条 (按 fraction 亮格), 行间不画线;
+ * 排行条: 一项一行, 名称 (可带一行灰小字) + 右侧等宽数值 (unit 跟在数值后, 灰小字), 下面一根连续细条 (灰, 出错的项给严重色), 行间不画线;
  * 没有项时写 [empty]。
  */
 @Composable
-fun RankBars(items: List<RankItem>, accent: Color, modifier: Modifier = Modifier, ticks: Int = 40, unit: String = "", empty: String = EMPTY_TEXT) {
+fun RankBars(items: List<RankItem>, accent: Color = Color.Unspecified, modifier: Modifier = Modifier, unit: String = "", empty: String = EMPTY_TEXT) {
     val c = Aioa.colors
-    val ink = chartInk()
     if (items.isEmpty()) {
         Text(empty, c.textSecondary, 12, modifier)
         return
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items.forEachIndexed { i, it ->
+        items.forEach {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(it.label, c.text, 13, Modifier.weight(1f))
@@ -53,7 +51,7 @@ fun RankBars(items: List<RankItem>, accent: Color, modifier: Modifier = Modifier
                     Text(it.value, c.text, 12, weight = FontWeight.Medium)
                     if (unit.isNotEmpty()) Text(unit, c.textSecondary, 11)
                 }
-                TickMeter(listOf(TickPart(it.fraction.coerceIn(0f, 1f), ink.fix(it.tone ?: accent))), ticks = ticks, height = RANK_BAR_H, delayMs = i * 40)
+                TickMeter(listOf(TickPart(it.fraction.coerceIn(0f, 1f), it.tone ?: accent)), height = Still.BAR)
             }
         }
     }

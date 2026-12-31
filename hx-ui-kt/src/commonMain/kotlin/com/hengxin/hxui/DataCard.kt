@@ -25,16 +25,15 @@ const val DATA_VALUE_SP = 22
 /** 读数的语义: 正常 / 留意 / 严重 / 中性 (不评价好坏的计数), 颜色取 Aioa 语义令牌。 */
 enum class DataTone { Neutral, Ok, Warn, Critical }
 
-/** 语义色: Ok = success, Warn = warning, Critical = danger, Neutral = 正文色; 琉璃里补到玻璃上的正文对比度。 */
+/** 语义色 (静): 只有 Warn = warning, Critical = danger 着色, Ok 与 Neutral 都是正文色 (正常不着色); 琉璃里补到玻璃上的正文对比度。 */
 @Composable
 fun DataTone.color(): Color {
     val c = Aioa.colors
     return chartInk().text(
         when (this) {
-            DataTone.Ok -> c.success
             DataTone.Warn -> c.warning
             DataTone.Critical -> c.danger
-            DataTone.Neutral -> c.text
+            DataTone.Ok, DataTone.Neutral -> c.text
         },
     )
 }
@@ -48,8 +47,8 @@ fun dataToneOf(v: Float, warn: Float, critical: Float, lowerIsWorse: Boolean = f
 
 /**
  * 数据卡: 图不靠曲线起伏好看, 靠语义结构 (现在线, 计划虚线, 区间色块, 只亮当前柱), 数据平也有东西可看。
- * accent 是这张卡的图标与图表色; tone 给读数上语义色; delta 是变化胶囊 (deltaTone 只在变化本身是坏事时给警示色);
- * chart 拿到 accent, 放 [TrendChart] [FocusBars] [StatusCells] 等; chartBelow 把图表放到读数下面铺满 (细格, 长序列)。
+ * accent 只认警告 / 严重色 (过线时给图标与图表), 其余按静画成灰; tone 给读数上语义色 (正常不着色); delta 是变化胶囊 (deltaTone 只在变化本身是坏事时给警示色);
+ * chart 拿到这个颜色, 放 [TrendChart] [FocusBars] [StatusCells] 等; chartBelow 把图表放到读数下面铺满 (细格, 长序列)。
  * loading 时读数与图表换成骨架; empty 非空时不画图表, 读数位置写这句。
  */
 @Composable
@@ -63,7 +62,7 @@ fun DataCard(
     delta: String? = null,
     deltaTone: Color = Aioa.colors.textSecondary,
     caption: String = "",
-    accent: Color = Aioa.colors.accent,
+    accent: Color = Color.Unspecified,
     tone: DataTone = DataTone.Neutral,
     loading: Boolean = false,
     empty: String = "",
@@ -73,7 +72,7 @@ fun DataCard(
 ) {
     val c = Aioa.colors
     val ink = chartInk()
-    val tint = ink.fix(accent)
+    val tint = stillInk().of(accent, Color.Unspecified)
     val plot = chart?.takeIf { !loading && empty.isEmpty() }
     Column(
         modifier.fillMaxWidth().pressable(onClick).slab(RoundedCornerShape(AioaShape.container))
@@ -81,7 +80,7 @@ fun DataCard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(icon, tint, 15.dp)
+            Icon(icon, if (tint == Color.Unspecified) c.textSecondary else tint, 15.dp)
             Text(title, c.text.copy(alpha = TITLE_ALPHA), 15, Modifier.weight(1f))
             if (meta.isNotEmpty()) Text(meta, c.textSecondary, 12)
             if (onClick != null) Icon("chevron-right", c.textSecondary, 14.dp)
@@ -92,7 +91,7 @@ fun DataCard(
                     loading -> KitLoading(rows = 1)
                     empty.isNotEmpty() -> Text(empty, c.textSecondary, 13, maxLines = 2)
                     else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BigNumber(value, unit, DATA_VALUE_SP, color = tone.color(), weight = FontWeight.Normal)
+                        BigNumber(value, unit, DATA_VALUE_SP, color = tone.color())
                         if (delta != null) SoftTag(delta, ink.text(deltaTone))
                     }
                 }
@@ -104,7 +103,7 @@ fun DataCard(
     }
 }
 
-/** 大数字: 等宽数字 + 底部对齐的小单位 (单位可写 "/ 48 GB" 表示总量); color 给语义色。 */
+/** 大数字: 等宽数字 (中等字重, 字距收紧) + 底部对齐的小灰单位 (单位可写 "/ 48 GB" 表示总量); color 只在过线时给语义色。 */
 @Composable
 fun BigNumber(
     value: String,
@@ -112,7 +111,7 @@ fun BigNumber(
     sizeSp: Int = BIG_NUMBER_SP,
     modifier: Modifier = Modifier,
     color: Color = Aioa.colors.text,
-    weight: FontWeight = FontWeight.Light,
+    weight: FontWeight = FontWeight.Medium,
 ) {
     val c = Aioa.colors
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

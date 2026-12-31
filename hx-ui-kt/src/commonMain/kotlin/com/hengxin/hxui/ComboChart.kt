@@ -37,11 +37,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// 混合图 (#142): GitHub Insights 式的折线 + 柱 + 点, 颜色由调用方从 chartPalette() 取
+// 混合图 (#142): GitHub Insights 式的折线 + 柱 + 点; 系列色经 stillInk().part (静: 灰阶, 只有警告 / 严重色保留)
 
 private const val BAR_SHARE = 0.55f
 private const val BAR_WIDTH = 0.56f
-private const val AREA_TOP_ALPHA = 0.22f
 private const val GRID_LINES = 3
 private const val DEFAULT_TICKS = 5
 private val NICE = listOf(1f, 1.5f, 2f, 3f, 4f, 5f, 6f, 8f, 10f)
@@ -72,7 +71,6 @@ fun ComboChart(
     markerText: String? = null,
     markerColor: Color? = null,
     ticks: List<Int>? = null,
-    delayMs: Int = 0,
     limit: Float? = null,
     limitText: String? = null,
     tipLabel: ((Int) -> String)? = null,
@@ -82,32 +80,17 @@ fun ComboChart(
     if (n == 0) return
     val c = Aioa.colors
     val pal = chartPalette()
-    val dot = markerColor ?: pal.warning
-    val p = rememberReveal(delayMs, 900)
+    val st = stillInk()
+    val dot = markerColor?.let(st::nowOf) ?: st.now
+    val tint = series.mapIndexed { i, s -> s to st.part(i, s.color) }.toMap()
     val measurer = rememberTextMeasurer()
-    var touch by remember { mutableStateOf<Float?>(null) }
+    val (read, rtouch) = rememberChartRead(n)
     val small = TextStyle(color = pal.axis, fontSize = 10.sp)
     val lines = series.filter { it.kind != ComboKind.BAR }
     val bars = series.filter { it.kind == ComboKind.BAR }
     val shownTicks = ticks ?: if (n <= DEFAULT_TICKS) labels.indices.toList() else List(DEFAULT_TICKS) { it * (n - 1) / (DEFAULT_TICKS - 1) }
 
-    Canvas(
-        modifier.fillMaxWidth().height(height).pointerInput(n) {
-            awaitPointerEventScope {
-                while (true) {
-                    val e = awaitPointerEvent()
-                    val ch = e.changes.first()
-                    val mouse = ch.type == PointerType.Mouse
-                    when (e.type) {
-                        PointerEventType.Move -> if (mouse || ch.pressed) touch = ch.position.x
-                        PointerEventType.Press -> touch = ch.position.x
-                        PointerEventType.Release -> if (!mouse) touch = null
-                        PointerEventType.Exit -> touch = null
-                    }
-                }
-            }
-        },
-    ) {
+    Canvas(modifier.fillMaxWidth().height(height).then(rtouch)) {
         val lineMax = (lines.flatMap { it.values }.maxOrNull() ?: 0f).coerceAtLeast(limit ?: 0f).coerceAtLeast(1f)
         val niceMax = niceCeil(lineMax)
         val yText = measurer.measure(fmt(niceMax), small)
@@ -129,7 +112,7 @@ fun ComboChart(
             }
         }
         limit?.let { l ->
-            drawLine(pal.danger.copy(alpha = 0.8f), Offset(left, y(l)), Offset(size.width, y(l)), 1.dp.toPx(), pathEffect = dash)
+            drawLine(st.crit.copy(alpha = 0.8f), Offset(left, y(l)), Offset(size.width, y(l)), 1.dp.toPx(), pathEffect = dash)
             limitText?.let {
                 val t = measurer.measure(it, small)
                 drawText(t, topLeft = Offset(left + AXIS_GAP.toPx(), (y(l) + 2.dp.toPx()).coerceAtMost(bottom - t.size.height)))
@@ -140,7 +123,7 @@ fun ComboChart(
             drawText(t, topLeft = Offset((x(i) - t.size.width / 2).coerceIn(left, size.width - t.size.width), bottom + AXIS_GAP.toPx()))
         }
 
-        clipRect(left = 0f, right = left + (size.width - left) * p) {
+        run {
             // 柱: 每个柱系列一组并排, 各按自己的最大值
             val bw = slot * BAR_WIDTH / bars.size.coerceAtLeast(1)
             bars.forEachIndexed { b, s ->
@@ -149,7 +132,7 @@ fun ComboChart(
                     if (v <= 0f) return@forEachIndexed
                     val h = v / mx * plotH * BAR_SHARE
                     val bx = x(i + s.offset) - slot * BAR_WIDTH / 2 + b * bw
-                    drawRoundRect(pal.fill(s.color), Offset(bx, bottom - h), Size(bw, h), CornerRadius(minOf(bw / 2, 3.dp.toPx())))
+                    drawRoundRect(pal.fill(tint.getValue(s)), Offset(bx, bottom - h), Size(bw, h), CornerRadius(minOf(bw / 2, 3.dp.toPx())))
                 }
             }
             lines.forEach { s ->
@@ -163,15 +146,15 @@ fun ComboChart(
                         lineTo(pts.first().x, bottom)
                         close()
                     }
-                    drawPath(fill, Brush.verticalGradient(listOf(s.color.copy(alpha = AREA_TOP_ALPHA), s.color.copy(alpha = 0f)), top, bottom))
+                    drawPath(fill, st.fade(tint.getValue(s), top, bottom))
                 }
-                if (pts.size == 1) drawCircle(s.color, 2.5.dp.toPx(), pts[0])
-                else drawPath(path, s.color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (s.dashed) dash else null))
+                if (pts.size == 1) drawCircle(tint.getValue(s), 2.5.dp.toPx(), pts[0])
+                else drawPath(path, tint.getValue(s), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (s.dashed) dash else null))
             }
         }
 
-        val active = touch?.let { ((it - left) / slot).toInt().coerceIn(0, n - 1) }
-        if (marker != null && marker in 0 until n && p >= 1f && active == null) {
+        val active = read.slot(n, left, size.width - left)
+        if (marker != null && marker in 0 until n && active == null) {
             val v = lines.maxOfOrNull { it.values.getOrNull(marker) ?: 0f } ?: 0f
             val o = Offset(x(marker), y(v))
             drawCircle(dot.copy(alpha = 0.25f), 7.dp.toPx(), o)
@@ -184,7 +167,7 @@ fun ComboChart(
         }
         active?.let { i ->
             drawLine(pal.axis.copy(alpha = 0.45f), Offset(x(i), top), Offset(x(i), bottom), 1.dp.toPx())
-            lines.forEach { s -> s.at(i)?.let { v -> drawCircle(c.background, 4.5.dp.toPx(), Offset(x(i), y(v))); drawCircle(s.color, 3.dp.toPx(), Offset(x(i), y(v))) } }
+            lines.forEach { s -> s.at(i)?.let { v -> drawCircle(c.background, 4.5.dp.toPx(), Offset(x(i), y(v))); drawCircle(tint.getValue(s), 3.dp.toPx(), Offset(x(i), y(v))) } }
             val text = buildAnnotatedString {
                 append(tipLabel?.invoke(i) ?: labels[i])
                 series.forEach { s ->
@@ -192,7 +175,7 @@ fun ComboChart(
                     // 从中间开始的系列 (预计线) 在它之前的格子不列
                     if (v == null && s.offset > 0) return@forEach
                     append("\n")
-                    withStyle(SpanStyle(color = s.color)) { append("● ") }
+                    withStyle(SpanStyle(color = tint.getValue(s))) { append("● ") }
                     append("${s.name} ${v?.let { tipValue?.invoke(s, it) ?: fmt(it) } ?: "-"}")
                 }
             }
@@ -208,15 +191,16 @@ fun ComboChart(
     }
 }
 
-/** 图例一项: 线是短横, 柱是小方块, 后面跟名字与数。 */
+/** 图例一项: 线是短横, 柱是小方块, 后面跟名字与数; index 是它在图里的第几个系列 (灰阶同图)。 */
 @Composable
-fun ComboLegend(s: ComboSeries, value: String, modifier: Modifier = Modifier) {
+fun ComboLegend(s: ComboSeries, value: String, modifier: Modifier = Modifier, index: Int = 0) {
     val c = Aioa.colors
-    val fill = chartPalette().fill(s.color)
+    val tone = stillInk().part(index, s.color)
+    val fill = chartPalette().fill(tone)
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Canvas(Modifier.size(12.dp)) {
             if (s.kind == ComboKind.BAR) drawRoundRect(fill, Offset(1.dp.toPx(), 2.dp.toPx()), Size(size.width - 2.dp.toPx(), size.height - 4.dp.toPx()), CornerRadius(2.dp.toPx()))
-            else drawLine(s.color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.5.dp.toPx(), StrokeCap.Round)
+            else drawLine(tone, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.5.dp.toPx(), StrokeCap.Round)
         }
         Text(s.name, c.textSecondary, 12)
         Text(value, c.text, 12, weight = androidx.compose.ui.text.font.FontWeight.SemiBold)

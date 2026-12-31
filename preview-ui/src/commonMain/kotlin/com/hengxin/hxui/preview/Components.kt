@@ -5,6 +5,7 @@ package com.hengxin.hxui.preview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -304,33 +305,34 @@ private fun ChartsDemo() {
         HxButton("换一组", onClick = { seed++ }, size = HxButtonSize.Sm, variant = HxButtonVariant.Outline)
     }
     Demo(1, "面积与迷你线") {
-        AreaChart(vals, c.accent, Modifier.fillMaxWidth().height(96.dp))
+        AreaChart(vals, modifier = Modifier.fillMaxWidth().height(96.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Sparkline(vals, Modifier.size(width = 140.dp, height = 40.dp))
-            MiniSpark(vals, c.success, Modifier.size(width = 140.dp, height = 28.dp))
+            MiniSpark(vals, modifier = Modifier.width(140.dp), tip = { "${vals[it].toInt()}" })
         }
     }
     Demo(2, "环") {
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            RingMeter(listOf(TickPart(0.45f, c.accent), TickPart(0.2f, c.success))) { Text("65%", c.text, 13) }
-            Ring(0.72f, c.info, Modifier.size(56.dp)) { Text("72", c.text, 13) }
+            RingMeter(listOf(TickPart(0.45f, c.text), TickPart(0.2f, c.text), TickPart(0.05f, c.danger))) { Text("65%", c.text, 13) }
+            Ring(0.72f, modifier = Modifier.size(56.dp)) { Text("72", c.text, 13) }
         }
     }
-    Demo(3, "刻度与用量") {
-        val parts = listOf(TickPart(0.42f, c.accent, "代码"), TickPart(0.18f, c.success, "文档"), TickPart(0.1f, c.warning, "图片"))
+    Demo(3, "占比与用量", "灰阶为主, 只有失败段与过线的条着色 (到 80% 警告, 到 90% 严重)。") {
+        val parts = listOf(TickPart(0.82f, c.text, "2xx"), TickPart(0.1f, c.text, "3xx"), TickPart(0.06f, c.text, "4xx"), TickPart(0.02f, c.danger, "5xx"))
         TickMeter(parts)
         TickLegend(parts)
-        Meter(0.66f, c.info)
-        UsageBar("内存", 5.2f, 8f, "GB", c.chart3)
+        Meter(0.36f)
+        Meter(0.86f)
+        Meter(0.93f, strong = true)
+        UsageBar("内存", 5.2f, 8f, "GB")
     }
     Demo(4, "热力") {
-        Heatmap(List(7 * 16) { i -> (i * 7 + i / 5) % 5 }, rows = 7, color = c.success, modifier = Modifier.fillMaxWidth())
-        HeatScale(c.success)
+        Heatmap(List(7 * 16) { i -> (i * 7 + i / 5) % 5 }, rows = 7, modifier = Modifier.fillMaxWidth())
+        HeatScale()
     }
     Demo(5, "排行") {
         RankBars(
             listOf(RankItem("HX-AIOA", "128", 1f), RankItem("HX-UI-KT", "86", 0.67f), RankItem("hxoa", "41", 0.32f), RankItem("blog", "12", 0.1f)),
-            c.accent,
         )
     }
     Demo(6, "堆叠柱与组合图") {
@@ -342,7 +344,7 @@ private fun ChartsDemo() {
     }
     Demo(7, "状态格与走势") {
         StatusCells(List(30) { i -> if (i == 11) CellStatus.Down else if (i % 9 == 4) CellStatus.Degraded else CellStatus.Up })
-        TrendChart(vals.take(8), c.accent, plan = vals.takeLast(4), target = 70f)
+        TrendChart(vals.take(8), plan = vals.takeLast(4), target = 70f)
     }
 }
 
@@ -357,7 +359,7 @@ private fun DataDemo() {
         BigReadout("今日消息", "1,284", unit = "条", note = "比昨天多 12%")
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
             CountUp(4096, 28, c.text, suffix = " 次")
-            CountUp(98, 28, c.success, suffix = "%")
+            CountUp(98, 28, c.text, suffix = "%")
         }
         Readouts(listOf(Readout("最高", "82ms"), Readout("最低", "31ms"), Readout("均值", "47ms")))
     }

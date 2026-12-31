@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.5.0")
+    implementation("io.github.hengxin666:hx-ui-kt:0.6.0")
 }
 ```
 
@@ -39,6 +39,18 @@ HxSeedTheme.from3(HxSeedInput(bg = "#2e3440", fg = "#eceff4", accent = "#88c0d0"
 HxSeed.derive(nord, 0.5)                                       // HX-UI 变量名 -> hex, 给非 Compose 的地方
 Aioa.tokens.shell.level.sheetGap; Aioa.tokens.type.sm          // 材质数值与字号阶
 ```
+
+### 数据件: 静 (0.6.0 起)
+
+图表与用量件按一套画法出图: 历史中性灰, 只有 "现在" 是主字色, 警告 / 严重色只在过线时出现; 条是连续细条, 线与柱都能按住读数, 不描线不荧光。颜色只经 `stillInk()` 取, 传进件的颜色只认警告与严重色, 其余按灰阶画。规则见 `docs/hx-ui-kt.md` 7.1。
+
+```kotlin
+Meter(0.86f)                                       // 过 80% 自动警告色, 过 90% 严重色
+TickMeter(listOf(TickPart(.82f, c.text, "2xx"), TickPart(.02f, c.danger, "5xx")))   // 只有 5xx 着色
+FocusBars(perHour, labels = hours)                // 历史深灰, 当前一根主字色, 按住逐根读数
+```
+
+0.6.0 删了的参数: `Meter` / `UsageBar` 的 `segments`, `TickMeter` 的 `ticks` / `gap`, `RankBars` 的 `ticks`, 各图表的 `delayMs`, `HeatCells` / `HeatScale` / `Heatmap` 的颜色, `RadialBars` 的 `from` / `to`, `StackBars` 的 `lineColor`; `Neon.kt` 整个删掉。
 
 ### 动图头像 (0.4.0 起)
 
