@@ -69,23 +69,27 @@ enum class Scene(val title: String, val sub: String) {
 }
 
 // 新稿的弹层顶边离屏顶 96 / 120, 减去 52 的状态栏
-private val TALL2 = 44.dp
-private val TALL3 = 68.dp
+private val TALL2 = SheetMetrics.NEED_TOP
+private val TALL3 = SheetMetrics.THREAD_TOP
 
-/** 一屏: 页底色铺满 (宿主自己铺时传 paintBackground = false), 内容, 浮动层; 弹层与详情页画在最上面; top 是状态栏让出的高度 */
+/**
+ * 一屏: 页底色铺满 (宿主自己铺时传 paintBackground = false), 内容, 浮动层; 弹层与详情页画在最上面; top 是状态栏让出的高度。
+ * overlay 为真时三个弹层屏改走 KitOverlay(kind = Rise) 的单独窗口层 (截图对比两条路画得一样); 窗口里的状态栏由 WindowInsets 让,
+ * 所以只给没有系统状态栏的桌面截图用 (top 是画出来的假状态栏)
+ */
 @Composable
-fun ChatScene(scene: Scene, onBack: () -> Unit = {}, top: Dp = 0.dp, paintBackground: Boolean = true, autoOpen: AutoOpen = AutoOpen.None) {
+fun ChatScene(scene: Scene, onBack: () -> Unit = {}, top: Dp = 0.dp, paintBackground: Boolean = true, autoOpen: AutoOpen = AutoOpen.None, overlay: Boolean = false) {
     val k = messageInk()
     Box(Modifier.fillMaxSize().then(if (paintBackground) Modifier.background(k.bg) else Modifier)) {
         val inset = Modifier.padding(top = top)
         when (scene) {
             Scene.TurnGoing -> TurnGoing(onBack, inset)
             Scene.TurnOpen -> TurnOpen(onBack, inset)
-            Scene.Work -> Behind("HX-AIOA 开发", "4 人在线", inset) { open, close -> HxRiseSheet(open, close) { WorkSheet() } }
+            Scene.Work -> Behind("HX-AIOA 开发", "4 人在线", inset) { open, close -> if (overlay) { if (open) KitOverlay(close, KitOverlayKind.Rise, top = null) { WorkSheet() } } else HxRiseSheet(open, close) { WorkSheet() } }
             Scene.Room -> Room(onBack, inset, top, autoOpen)
             Scene.Topic -> Box(inset) { TopicPage(onBack) }
-            Scene.Thread -> Behind("AIOA 开发群", "", inset) { open, close -> HxRiseSheet(open, close, top = top + TALL3) { ThreadSheet() } }
-            Scene.Need -> Behind("消息", "", inset) { open, close -> HxRiseSheet(open, close, top = top + TALL2) { NeedSheet() } }
+            Scene.Thread -> Behind("AIOA 开发群", "", inset) { open, close -> if (overlay) { if (open) KitOverlay(close, KitOverlayKind.Rise, top = top + TALL3) { ThreadSheet() } } else HxRiseSheet(open, close, top = top + TALL3) { ThreadSheet() } }
+            Scene.Need -> Behind("消息", "", inset) { open, close -> if (overlay) { if (open) KitOverlay(close, KitOverlayKind.Rise, top = top + TALL2) { NeedSheet() } } else HxRiseSheet(open, close, top = top + TALL2) { NeedSheet() } }
         }
     }
 }

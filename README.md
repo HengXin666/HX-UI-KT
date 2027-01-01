@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.7.1")
+    implementation("io.github.hengxin666:hx-ui-kt:0.7.2")
 }
 ```
 
@@ -112,6 +112,13 @@ HxAnswer("Codex", role = "负责人") {
 }
 HxTrace("3 步，用时 15 秒", steps)                       // 收起一行, 点开细线时间线
 HxRiseSheet(open, { open = false }, anchor = hand) { HxSheetHeader("Codex → Claude Code"); HxDialogue(entries) }
+```
+
+同一个弹层要单独一个窗口层 (返回键关, 遮罩盖住状态栏; 使用方不许自己开 `Dialog` 时) 用 `KitOverlay` 的 `Rise` (0.7.2 起): 实底面色, 顶边默认在状态栏下 68 (`SheetMetrics.THREAD_TOP`), `top = null` 按内容高贴底, `skin` 换皮 (如 `HxStillSkin`), `handle = false` 不画抓手。外观的聊天样式多了 `ChatLook.Still` (静, key `still`)。
+
+```kotlin
+if (open) KitOverlay({ open = false }, KitOverlayKind.Rise, skin = HxStillSkin) { HxSheetHeader("Codex → Claude Code"); HxDialogue(entries) }
+if (working) KitOverlay({ working = false }, KitOverlayKind.Rise, top = null) { HxSheetHeader("在干活"); HxWorkerList(rows) }
 ```
 
 本地联调 (改库的同时看使用方): 在使用方的 `settings.gradle.kts` 里 `includeBuild("../HX-UI-KT")`, Gradle 用本地源码替换 `io.github.hengxin666:hx-ui-kt`, 不用子模块。
