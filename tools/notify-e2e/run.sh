@@ -7,9 +7,8 @@ mkdir -p "$OUT"; R="$OUT/report.md"; ok=0; bad=0
 pass() { echo "- ✅ $1" >> "$R"; ok=$((ok+1)); }
 fail() { echo "- ❌ $1" >> "$R"; bad=$((bad+1)); }
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
-ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml; }
-# 点屏幕上含某段文字的节点 (取 bounds 中心)
-tap_text() { ui > "$OUT/ui.xml"; python3 - "$OUT/ui.xml" "$1" <<'PY'
+# 文件 $1 (uiautomator dump) 里含文字 $2 的第一个节点的 bounds 中心, 没有就不输出
+center() { python3 - "$1" "$2" <<'PY'
 import re,sys
 s=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
 for m in re.finditer(r'<node [^>]*>', s):
@@ -20,12 +19,27 @@ for m in re.finditer(r'<node [^>]*>', s):
             x1,y1,x2,y2=map(int,b.groups()); print((x1+x2)//2,(y1+y2)//2); break
 PY
 }
+# 界面树. 模拟器忙时系统会给别的应用 (多是桌面) 弹 "xx isn't responding", 盖住预览端, dump 只剩那个窗;
+# 开头已关掉错误弹窗 (hide_error_dialogs), 还是弹了就点 "Wait" 让它等, 再重新 dump
+ui() { local f="$OUT/.ui-raw.xml" i=0 xy
+  while :; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$f"
+    grep -q "isn't responding" "$f" && [ $i -lt 3 ] || break
+    xy=$(center "$f" 'text="Wait"'); [ -n "$xy" ] && adb shell input tap $xy; echo "  (点掉了系统的 ANR 弹窗)" >> "$R"; sleep 1; i=$((i+1))
+  done; cat "$f"; }
+# 点屏幕上含某段文字的节点 (取 bounds 中心)
+tap_text() { ui > "$OUT/ui.xml"; center "$OUT/ui.xml" "$1"; }
+# 冷启动预览端: force-stop 会让系统发 PACKAGE_RESTARTED 广播, 通知服务收到后才撤掉本应用的全部通知, 这一步是异步的;
+# 不等它送达就启动, 刚发出的通知会被这次迟到的清理一起撤掉 (CI 上偶发 "只看到 4 条" / "通知栏里没找到要点的通知")
+cold_start() { adb shell am force-stop $PKG; timeout 60 adb shell am wait-for-broadcast-idle >/dev/null 2>&1 || sleep 3
+  adb shell am start -W -n $ACT "$@" >/dev/null; }
 # 等界面里出现某段文字 (grep -E), 最多 $2 秒, 每秒查一次; 出现后把那次的界面存到 $3 (模拟器慢时固定 sleep 会偶发漏看)
 wait_ui() { local i=0; while [ $i -lt "$2" ]; do ui > "$3"; grep -qE "$1" "$3" && return 0; sleep 1; i=$((i+1)); done; return 1; }
 # 等 tap_text 找到节点, 最多 $2 秒
 wait_tap() { local i=0 xy=""; while [ $i -lt "$2" ]; do xy=$(tap_text "$1"); [ -n "$xy" ] && { echo "$xy"; return 0; }; sleep 1; i=$((i+1)); done; return 1; }
 echo "# 系统通知实测 ($(adb shell getprop ro.build.version.release | tr -d '\r'), API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))" > "$R"
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
+adb shell settings put global hide_error_dialogs 1
 adb install -r "$APK" >/dev/null || { fail "安装失败"; exit 1; }
 pass "安装预览包"
 
@@ -46,8 +60,7 @@ ui > "$OUT/ui-after.xml"
 grep -q "通知权限未开" "$OUT/ui-after.xml" && fail "授权后引导卡还在" || pass "授权后引导卡自动消失"
 
 # 2. 发全部样张
-adb shell am force-stop $PKG
-adb shell am start -W -n $ACT --es hxui.demo all >/dev/null
+cold_start --es hxui.demo all
 shot 2-page 4
 # 组摘要由系统稍后补上: 最多等 10 秒, 直到 demo.room 组里出现带 FLAG_GROUP_SUMMARY 的那条
 for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -91,9 +104,8 @@ adb shell input swipe 540 600 540 1500 300; shot 3b-shade-expanded 2
 
 # 4. 点通知: 回到通知页, 显示路由
 # 同一应用有 4 条以上不带分组的通知时, 系统会把它们自动收进 ranker_group, 那一叠的点击跳的是启动页 (不带路由);
-# 所以先 force-stop 清掉全部通知, 只发一条普通通知再点
-adb shell am force-stop $PKG
-adb shell am start -W -n $ACT --es hxui.demo plain >/dev/null; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 1
+# 所以先 force-stop 清掉全部通知 (cold_start 等清理送达), 只发一条普通通知再点
+cold_start --es hxui.demo plain; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell cmd statusbar expand-notifications; sleep 2
 xy=$(wait_tap "今晚八点开会" 10)
 if [ -n "$xy" ]; then adb shell input tap $xy; shot 4-tapped 3; ui > "$OUT/ui-tapped.xml"
