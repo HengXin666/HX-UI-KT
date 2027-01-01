@@ -1,0 +1,181 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.hengxin666",
+    "module": "hx-ui-kt",
+    "version": "0.7.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "metadataApiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.platform.type": "common"
+      },
+      "dependencies": [
+        {
+          "group": "dev.chrisbanes.haze",
+          "module": "haze",
+          "version": {
+            "requires": "2.2.0"
+          }
+        },
+        {
+          "group": "dev.chrisbanes.haze",
+          "module": "haze-blur",
+          "version": {
+            "requires": "2.2.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hx-ui-kt-metadata-0.7.0.jar",
+          "url": "hx-ui-kt-0.7.0.jar",
+          "size": 793,
+          "sha512": "2ac5912033f25ba39efb3be0d30e008caacfb81a6a0a80d0668a5c4f29ecd5fe3543af51cb6cc3bc3d0703033dba63fbecbbfc7b046d3afc561012f6f972fe99",
+          "sha256": "0ea2e0d0a8786aa68936303ac544071b6515044f33617bbc9a2ce6f6bba51fc2",
+          "sha1": "742e35b54f54ac9e85da69a3dc3ce7f47f1ba326",
+          "md5": "c32650f3a93684e98691b7209843fa9d"
+        }
+      ]
+    },
+    {
+      "name": "metadataSourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "common"
+      },
+      "files": [
+        {
+          "name": "hx-ui-kt-kotlin-0.7.0-sources.jar",
+          "url": "hx-ui-kt-0.7.0-sources.jar",
+          "size": 273926,
+          "sha512": "83081c0305252db08adcf62f4064ec4cecc5a49c6b97ec2fab4172aa0868b37e893c7ed8ca4eb56b853664feea5b89a9c75b5ec79c351a4d56153c539c76aab2",
+          "sha256": "96bf984203e2e84fa31b79638ba8f69bef0522dc3be556ee952e1b1b920f63c4",
+          "sha1": "3cc7728cda4144d4f52ceb7ff4d62556ddcdb83b",
+          "md5": "7dee71dd6b4292cbee2d7a77c6557a0d"
+        }
+      ]
+    },
+    {
+      "name": "releaseApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "available-at": {
+        "url": "../../hx-ui-kt-android/0.7.0/hx-ui-kt-android-0.7.0.module",
+        "group": "io.github.hengxin666",
+        "module": "hx-ui-kt-android",
+        "version": "0.7.0"
+      }
+    },
+    {
+      "name": "releaseRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "available-at": {
+        "url": "../../hx-ui-kt-android/0.7.0/hx-ui-kt-android-0.7.0.module",
+        "group": "io.github.hengxin666",
+        "module": "hx-ui-kt-android",
+        "version": "0.7.0"
+      }
+    },
+    {
+      "name": "releaseSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "available-at": {
+        "url": "../../hx-ui-kt-android/0.7.0/hx-ui-kt-android-0.7.0.module",
+        "group": "io.github.hengxin666",
+        "module": "hx-ui-kt-android",
+        "version": "0.7.0"
+      }
+    },
+    {
+      "name": "desktopApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "available-at": {
+        "url": "../../hx-ui-kt-desktop/0.7.0/hx-ui-kt-desktop-0.7.0.module",
+        "group": "io.github.hengxin666",
+        "module": "hx-ui-kt-desktop",
+        "version": "0.7.0"
+      }
+    },
+    {
+      "name": "desktopRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "available-at": {
+        "url": "../../hx-ui-kt-desktop/0.7.0/hx-ui-kt-desktop-0.7.0.module",
+        "group": "io.github.hengxin666",
+        "module": "hx-ui-kt-desktop",
+        "version": "0.7.0"
+      }
+    },
+    {
+      "name": "desktopSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "available-at": {
+        "url": "../../hx-ui-kt-desktop/0.7.0/hx-ui-kt-desktop-0.7.0.module",
+        "group": "io.github.hengxin666",
+        "module": "hx-ui-kt-desktop",
+        "version": "0.7.0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../hx-ui-kt/0.7.0/hx-ui-kt-0.7.0.module",
+    "group": "io.github.hengxin666",
+    "module": "hx-ui-kt",
+    "version": "0.7.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "desktopApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "dev.chrisbanes.haze",
+          "module": "haze",
+          "version": {
+            "requires": "2.2.0"
+          }
+        },
+        {
+          "group": "dev.chrisbanes.haze",
+          "module": "haze-blur",
+          "version": {
+            "requires": "2.2.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hx-ui-kt-desktop-0.7.0.jar",
+          "url": "hx-ui-kt-desktop-0.7.0.jar",
+          "size": 2166906,
+          "sha512": "1f3cc15d0f09cbb9fa200d7ef67b4a005dbf85c35e63d11d41c8715308b21d5b3066fdac01cc1a5410b0c92564034119e26f4ad018a52f79c4a11f5e581005be",
+          "sha256": "a8ce4e6203ba1e87e63ac90a0a4201e2fc4735b8db62da2834e79b581b91f3e4",
+          "sha1": "b544cd9bdc2381ea878754bbd87e1def631caad4",
+          "md5": "e4a7d59bb5f748ada7b25ee77998a28a"
+        }
+      ]
+    },
+    {
+      "name": "desktopRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "dev.chrisbanes.haze",
+          "module": "haze",
+          "version": {
+            "requires": "2.2.0"
+          }
+        },
+        {
+          "group": "dev.chrisbanes.haze",
+          "module": "haze-blur",
+          "version": {
+            "requires": "2.2.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.12.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.12.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.ui",
+          "module": "ui",
+          "version": {
+            "requires": "1.12.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.components",
+          "module": "components-resources",
+          "version": {
+            "requires": "1.12.2"
+          }
+        },
+        {
+          "group": "com.materialkolor",
+          "module": "material-color-utilities",
+          "version": {
+            "requires": "4.1.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hx-ui-kt-desktop-0.7.0.jar",
+          "url": "hx-ui-kt-desktop-0.7.0.jar",
+          "size": 2166906,
+          "sha512": "1f3cc15d0f09cbb9fa200d7ef67b4a005dbf85c35e63d11d41c8715308b21d5b3066fdac01cc1a5410b0c92564034119e26f4ad018a52f79c4a11f5e581005be",
+          "sha256": "a8ce4e6203ba1e87e63ac90a0a4201e2fc4735b8db62da2834e79b581b91f3e4",
+          "sha1": "b544cd9bdc2381ea878754bbd87e1def631caad4",
+          "md5": "e4a7d59bb5f748ada7b25ee77998a28a"
+        }
+      ]
+    },
+    {
+      "name": "desktopSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "hx-ui-kt-desktop-0.7.0-sources.jar",
+          "url": "hx-ui-kt-desktop-0.7.0-sources.jar",
+          "size": 277052,
+          "sha512": "26a4b62f0802f7f8751ede51cf8aba45aba74f8e0c8fba6efb828d9ffa39d443eaae077b31ac03efdd3310e1ad3ee7c92b470e4bc172f743045a4dc287623b4c",
+          "sha256": "01dc5905e24eea4abc9aebaba1a84e8683d45e3e14ea844bfba112140e8608c5",
+          "sha1": "53302565c164dfd26e832b01d5e2c4eb62b377ad",
+          "md5": "586378203a33faa696f85c39c516e678"
+        }
+      ]
+    }
+  ]
+}
