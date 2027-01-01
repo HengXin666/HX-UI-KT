@@ -17,6 +17,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -138,23 +139,39 @@ internal class AndroidNotifier(private val ctx: Context) : HxNotifier {
         }
         notice.actions.take(3).forEachIndexed { i, a -> b.addAction(0, a.label, tap(a.route, id * 8 + 1 + i)) }
         nm.notify(id, b.build())
+        sent(id, notice.group, "${notice.title}  ${notice.text}")
         notice.group?.let { summary(it, notice.channel) }
         return id
     }
 
-    /** 同组两条及以上补一条摘要 (安卓 7+ 靠它把一组收成一叠), 少于两条撤掉摘要。 */
+    /**
+     * 同组两条及以上补一条摘要 (安卓 7+ 靠它把一组收成一叠), 少于两条撤掉摘要。
+     * 组员 = 系统列表里的 + 本进程刚发, 系统还没排进列表的 ([inFlight]); [gone] 是刚撤掉, 列表里可能还在的那条。
+     */
     @SuppressLint("MissingPermission")
-    private fun summary(group: String, channel: String) {
-        val members = nm.activeNotifications.filter { it.notification.group == group && it.id != summaryId(group) }
-        if (members.size < 2) { nm.cancel(summaryId(group)); return }
-        val inbox = NotificationCompat.InboxStyle().setSummaryText("${members.size} 条")
-        members.take(5).forEach { sbn ->
+    private fun summary(group: String, channel: String, gone: Int? = null) {
+        val sid = summaryId(group)
+        val lines = LinkedHashMap<Int, String>()
+        nm.activeNotifications.filter { it.notification.group == group && it.id != sid && it.id != gone }.forEach { sbn ->
             val ex = sbn.notification.extras
-            inbox.addLine("${ex.getCharSequence(NotificationCompat.EXTRA_TITLE) ?: ""}  ${ex.getCharSequence(NotificationCompat.EXTRA_TEXT) ?: ""}")
+            lines[sbn.id] = "${ex.getCharSequence(NotificationCompat.EXTRA_TITLE) ?: ""}  ${ex.getCharSequence(NotificationCompat.EXTRA_TEXT) ?: ""}"
         }
+        synchronized(inFlight) {
+            val mine = inFlight[group]
+            if (mine != null) {
+                val now = SystemClock.elapsedRealtime()
+                // 系统列表里已经有了 (以列表为准), 或发出太久还没出现 (被系统丢了或用户已划掉) 的不再替它算
+                mine.entries.removeAll { (id, s) -> id in lines || now - s.at > IN_FLIGHT_MS }
+                mine.forEach { (id, s) -> if (id != gone) lines[id] = s.line }
+                if (mine.isEmpty()) inFlight.remove(group)
+            }
+        }
+        if (lines.size < 2) { nm.cancel(sid); return }
+        val inbox = NotificationCompat.InboxStyle().setSummaryText("${lines.size} 条")
+        lines.values.take(5).forEach { inbox.addLine(it) }
         val n = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(icon(ctx))
-            .setContentTitle("${members.size} 条新通知")
+            .setContentTitle("${lines.size} 条新通知")
             .setStyle(inbox)
             .setGroup(group)
             .setGroupSummary(true)
@@ -183,15 +200,23 @@ internal class AndroidNotifier(private val ctx: Context) : HxNotifier {
 
     override fun cancel(id: Int) {
         val g = nm.activeNotifications.firstOrNull { it.id == id }?.notification?.group
+            ?: synchronized(inFlight) { inFlight.entries.firstOrNull { id in it.value }?.key }
         nm.cancel(id)
-        g?.let { summary(it, nm.activeNotifications.firstOrNull { s -> s.notification.group == it }?.notification?.channelId ?: HxNotify.DEFAULT_CHANNEL) }
+        sent(id, null, "")
+        g?.let { summary(it, nm.activeNotifications.firstOrNull { s -> s.notification.group == it && s.id != id }?.notification?.channelId ?: HxNotify.DEFAULT_CHANNEL, gone = id) }
     }
 
     override fun cancelGroup(group: String) {
-        nm.activeNotifications.filter { it.notification.group == group }.forEach { nm.cancel(it.id) }
+        val ids = nm.activeNotifications.filter { it.notification.group == group }.map { it.id }.toMutableSet()
+        synchronized(inFlight) { inFlight.remove(group)?.keys?.let { ids.addAll(it) } }
+        ids.add(summaryId(group))
+        ids.forEach { nm.cancel(it) }
     }
 
-    override fun cancelAll() = nm.cancelAll()
+    override fun cancelAll() {
+        synchronized(inFlight) { inFlight.clear() }
+        nm.cancelAll()
+    }
 
     override fun activeCount() = nm.activeNotifications.count { it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY == 0 }
 
@@ -247,6 +272,24 @@ internal class AndroidNotifier(private val ctx: Context) : HxNotifier {
             c.drawCircle(12f * s, 19.5f * s, 2f * s, p)
             return bmp
         }
+    }
+}
+
+/**
+ * 刚交给系统, 还没出现在 activeNotifications 里的组员: 组 -> (id -> 摘要里那一行, 发出时刻)。
+ * nm.notify 只是把通知排进系统服务的队列, 紧接着读 activeNotifications 常常还没有它 (连发一组时尤其如此),
+ * 只按列表数组员会少算, 该补的摘要没补 (CI 模拟器上偶发)。按进程记, 同一应用的各个 notifier 共用。
+ */
+private class Sent(val line: String, val at: Long)
+private val inFlight = HashMap<String, LinkedHashMap<Int, Sent>>()
+private const val IN_FLIGHT_MS = 5_000L
+
+/** 记下刚发的 [id] 属于哪个组 (group 为 null 就从各组里去掉它, 撤掉或改成不分组时用)。 */
+private fun sent(id: Int, group: String?, line: String) {
+    synchronized(inFlight) {
+        inFlight.values.forEach { it.remove(id) }
+        inFlight.values.removeAll { it.isEmpty() }
+        if (group != null) inFlight.getOrPut(group) { LinkedHashMap() }.put(id, Sent(line, SystemClock.elapsedRealtime()))
     }
 }
 
