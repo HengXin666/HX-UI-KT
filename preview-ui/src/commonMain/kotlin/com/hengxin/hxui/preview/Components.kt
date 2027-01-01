@@ -34,7 +34,7 @@ enum class Group(val title: String, val icon: String, val sub: String, val count
     States("加载与状态", "circle-dashed", "转圈, 骨架, 空, 出错, 进度", 7),
     Charts("图表", "gauge", "折线, 面积, 环, 刻度, 热力, 排行, 堆叠", 17),
     Data("数据展示", "layout-dashboard", "数字卡, 指标, 事实, 表格, 代码块", 10),
-    Still("数据 · 静", "activity", "大数字块, 占用条, 柱, 占比, 时间轴, 在线条, 走势, 发丝分段", 18),
+    Still("数据 · 静", "activity", "走势数字卡, 大数字块, 占用条, 柱, 占比, 时间轴, 在线条, 走势, 发丝分段", 19),
 }
 
 @Composable

@@ -39,7 +39,16 @@ import com.hengxin.hxui.*
 /** 三屏, 顺序同展板下排。 */
 enum class StillBoard(val title: String) { Bell("需要你 · 数据"), Host("主机详情"), Cf("CF 额度") }
 
-private val CPU = listOf(27.9f, 23.7f, 25.5f, 20.3f, 20.8f, 19.2f, 13.9f, 14.0f, 8.4f, 7.6f, 2.4f, 2.0f, 2.0f, 5.9f, 2.0f, 2.0f, 3.5f, 8.9f, 9.8f, 8.6f, 14.3f, 8.9f, 13.1f, 10.7f, 6.4f, 2.0f, 2.0f, 5.8f, 2.0f, 3.0f, 4.7f, 3.1f, 3.7f, 2.0f, 2.0f, 2.0f, 4.2f, 3.3f, 2.0f, 3.0f, 2.4f, 2.0f, 5.5f, 7.9f, 4.9f, 5.8f, 6.0f, 36.4f)
+/** 主机详情的 CPU 近 1 小时 (展板 v6 gen.py 同一组, seed 7, 72 个点, 现在 36.4)。 */
+val CPU_1H = listOf(
+    42.2f, 38.9f, 40.0f, 36.0f, 36.1f, 34.7f, 30.5f, 30.4f, 26.0f, 25.2f, 21.2f, 20.0f, 20.0f, 22.7f, 20.0f, 20.0f, 20.9f, 24.8f, 25.3f, 24.1f, 28.2f, 23.9f, 27.0f, 24.9f,
+    21.5f, 20.0f, 20.0f, 22.6f, 20.0f, 20.5f, 21.6f, 20.8f, 21.6f, 20.0f, 20.0f, 20.0f, 22.0f, 21.7f, 20.3f, 21.5f, 21.4f, 20.0f, 23.0f, 25.1f, 23.2f, 24.2f, 24.8f, 28.5f,
+    30.9f, 29.4f, 34.0f, 31.0f, 30.6f, 33.2f, 30.4f, 30.1f, 25.8f, 27.1f, 29.3f, 29.8f, 32.9f, 31.1f, 32.6f, 33.3f, 33.7f, 34.0f, 34.4f, 34.8f, 35.2f, 35.6f, 36.0f, 36.4f,
+)
+
+/** 第 i 个点是几分钟前 (72 个点铺 1 小时)。 */
+fun agoOf(i: Int, n: Int): String = ((n - 1 - i) * 60 / (n - 1)).let { if (it == 0) "现在" else "$it 分钟前" }
+
 private val HOURS = listOf(537f, 396f, 317f, 476f, 214f, 232f, 427f, 384f, 256f, 549f, 348f, 250f, 415f, 384f, 195f, 506f, 214f, 555f, 451f, 458f, 567f, 610f, 580f, 592f)
 
 @Composable
@@ -107,12 +116,11 @@ private fun HostBoard(onBack: () -> Unit) {
         PhoneHead("nas-01", "在线 · 192.168.1.10 · Debian 13", onBack)
         Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
             LineTabs(listOf("概览", "插件"), tab, { it }, { tab = it }, Modifier.padding(bottom = 18.dp))
-            StillSection(pad = 0.dp, modifier = Modifier.padding(bottom = 0.dp)) {
-                StillStat(
-                    "36.4", label = "CPU", unit = "%", caption = "4 核 · 负载 1.42", modifier = Modifier.padding(bottom = 20.dp),
-                    trailing = { MiniSpark(CPU, modifier = Modifier.width(170.dp), height = 64.dp, tip = { i -> "${CPU[i]}%" }) },
-                )
-            }
+            // 走势数字卡 (展板 v6 A, 布局跟用户设置): 替掉原来的大数字 + 右边细灰线
+            StatTrendCard(
+                CPU_1H, "36.4", Modifier.padding(bottom = 20.dp), label = "CPU", unit = "%", caption = "4 核 · 负载 1.42",
+                axis = listOf("1 小时前", "30 分", "现在 36.4%"), range = "近 1 小时", at = { i -> agoOf(i, CPU_1H.size) },
+            )
             StillSection {
                 StillColumns {
                     StillStat("9.9", Modifier.weight(1f), label = "内存", unit = " / 16 GB", size = StatSize.Medium) { Meter(0.62f, Modifier.fillMaxWidth()) }
@@ -213,12 +221,14 @@ private fun BellBoard() {
 internal fun StillDemo(onBoard: (StillBoard) -> Unit) {
     val c = Aioa.colors
     var n by remember { mutableStateOf(0) }
-    val cpu = remember(n) { CPU.map { (it + n * 3) % 60 + 10 } }
+    val cpu = remember(n) { if (n == 0) CPU_1H else CPU_1H.mapIndexed { i, v -> (v + n * 3 + (i * n * 7) % 9).coerceAtMost(95f) } }
     Demo(0, "三屏样张", "照新稿 v4 用库件拼出的整屏: 点开看。") {
         StillBoard.entries.forEach { b -> KitRow(b.title, onClick = { onBoard(b) }) }
     }
-    Demo(1, "大数字块", "标签, 大数字 (变化时逐位滚动), 一句人话; 右侧放迷你走势, 按住读数。") {
-        StillStat("${cpu.last()}", label = "CPU", unit = "%", caption = "4 核 · 负载 1.42", trailing = { MiniSpark(cpu, modifier = Modifier.width(150.dp), height = 52.dp, tip = { i -> "${cpu[i]}%" }) })
+    Demo(1, "走势数字卡", "A 数字在上, 走势铺满下半张卡; B 走势当整张卡的底。按住拖动读数, 数字变化逐位滚动; 线条风格与颜色跟外观设置。") {
+        val now = trendFmt(cpu.last())
+        StatTrendCard(cpu, now, label = "CPU", unit = "%", caption = "4 核 · 负载 1.42", layout = StatLayout.Stacked, axis = listOf("1 小时前", "30 分", "现在 $now%"), at = { i -> agoOf(i, cpu.size) })
+        StatTrendCard(cpu, now, label = "CPU", unit = "%", caption = "4 核 · 负载 1.42", layout = StatLayout.Backdrop, range = "近 1 小时", at = { i -> agoOf(i, cpu.size) })
         HxButton("换一组", onClick = { n++ }, size = HxButtonSize.Sm, variant = HxButtonVariant.Outline)
         StatRow(listOf("下行" to "104 KB/s", "上行" to "44 KB/s", "在线率" to "99.8%"))
     }

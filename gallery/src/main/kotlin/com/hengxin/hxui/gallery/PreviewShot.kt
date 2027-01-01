@@ -4,6 +4,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import com.hengxin.hxui.ChartStyle
+import com.hengxin.hxui.HxFontFace
+import com.hengxin.hxui.HxLook
 import com.hengxin.hxui.preview.Group
 import com.hengxin.hxui.preview.Look
 import com.hengxin.hxui.preview.PreviewApp
@@ -44,17 +47,21 @@ fun main(args: Array<String>) {
         for ((look, tag) in listOf(Look.Still to "dark", Look.StillLight to "light")) {
             for (b in StillBoard.entries) add("still-${b.name.lowercase()}-$tag" to (listOf(Route.Home, Route.Components, Route.Category(Group.Still), Route.Board(b)) to look))
             add("still-page-$tag" to (listOf(Route.Home, Route.Components, Route.Category(Group.Still)) to look))
+            add("still-settings-$tag" to (listOf(Route.Home, Route.Settings) to look))
         }
     }
     // HXUI_SHOTS=still 只出名字以它开头的几张 (本地对照时省时间); 不设就全出
     val only = System.getenv("HXUI_SHOTS").orEmpty()
     for ((name, spec) in shots) if (name.startsWith(only)) shot(out, name, spec.first, spec.second, W, H, SCALE)
     for ((name, spec) in still) if (name.startsWith(only)) shot(out, name, spec.first, spec.second, STILL_W, STILL_H, STILL_SCALE)
+    statShots(out, only)
+    // 同一页按 Geist + 平 再出一张, 看设置切换后整页跟着变
+    if ("still-page-geist-plain".startsWith(only)) shot(out, "still-page-geist-plain", listOf(Route.Home, Route.Components, Route.Category(Group.Still)), Look.Still, STILL_W, STILL_H, STILL_SCALE, HxLook(font = HxFontFace.Geist, chart = ChartStyle.Plain))
     println("截图输出到 ${out.path}")
 }
 
-private fun shot(out: File, name: String, stack: List<Route>, look: Look, w: Int, h: Int, scale: Float) {
-    val state = PreviewState(stack, look)
+private fun shot(out: File, name: String, stack: List<Route>, look: Look, w: Int, h: Int, scale: Float, hxLook: HxLook = HxLook()) {
+    val state = PreviewState(stack, look, hxLook)
     val scene = ImageComposeScene((w * scale).toInt(), (h * scale).toInt(), Density(scale)) {
         CompositionLocalProvider(LocalDensity provides Density(scale)) { PreviewApp(state) }
     }

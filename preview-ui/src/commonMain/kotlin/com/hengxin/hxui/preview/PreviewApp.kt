@@ -42,15 +42,19 @@ sealed class Route(override val depth: Int) : KitDepth {
     data object Permissions : Route(1)
     data object About : Route(1)
     data object Notify : Route(1)
+    data object Settings : Route(1)
     data class Board(val board: StillBoard) : Route(3)
 }
 
 /** 导航栈与外观开关; 安卓壳把系统返回接到 [pop]。 */
-class PreviewState(start: List<Route> = listOf(Route.Home), look: Look = Look.Ink) {
+class PreviewState(start: List<Route> = listOf(Route.Home), look: Look = Look.Ink, hxLook: HxLook = HxLook()) {
     var stack by mutableStateOf(start)
         private set
     var look by mutableStateOf(look)
     var still by mutableStateOf(false)
+
+    /** 用户外观 (字体, 线条风格, 线条颜色, 数字卡布局), 设置页改它, 整个预览端跟着换。 */
+    var hxLook by mutableStateOf(hxLook)
     val top: Route get() = stack.last()
     val canPop: Boolean get() = stack.size > 1
     fun push(r: Route) { stack = stack + r }
@@ -68,7 +72,7 @@ class PreviewState(start: List<Route> = listOf(Route.Home), look: Look = Look.In
 
 @Composable
 fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
-    HxTheme(state.look.appearance, state.look.skin) {
+    HxTheme(state.look.appearance.copy(hxLook = state.hxLook), state.look.skin) {
         CompositionLocalProvider(LocalReduceMotion provides state.still) {
             Box(Modifier.fillMaxSize().background(Aioa.colors.page).windowInsetsPadding(WindowInsets.safeDrawing)) {
                 KitPages(state.top, Modifier.fillMaxSize()) { route ->
@@ -81,6 +85,7 @@ fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
                         Route.Permissions -> PermissionsPage(state::pop)
                         Route.About -> AboutPage(state::pop)
                         Route.Notify -> NotifyPage(state)
+                        Route.Settings -> LookSettingsPage(state)
                         is Route.Board -> StillBoardPage(route.board, state::pop)
                     }
                 }
@@ -118,6 +123,7 @@ private fun HomePage(state: PreviewState) {
                 Entry("activity", "动效", "六档弹簧, 淡入, 按下, 转场", null) { state.push(Route.Motion) }
                 Entry("shield-check", "权限", "申请, 状态, 被拒引导, 跳设置", "${HxPermission.entries.size} 项") { state.push(Route.Permissions) }
                 Entry("bell", "通知", "渠道, 五种样式, 分组, 跳转, 权限引导", null) { state.push(Route.Notify) }
+                Entry("sliders-horizontal", "外观设置", "字体, 线条风格, 线条颜色, 数字卡布局", state.hxLook.font.label) { state.push(Route.Settings) }
                 Entry("file-text", "关于", "引用方式与版本", null) { state.push(Route.About) }
             }
         }
@@ -135,6 +141,14 @@ private fun ComponentsPage(state: PreviewState) {
         KitRowGroup(Modifier.hxAppear(0)) {
             Group.entries.forEach { g -> Entry(g.icon, g.title, g.sub, "${g.count}") { state.push(Route.Category(g)) } }
         }
+    }
+}
+
+/** 外观设置: 库里现成的 HxLookSettings 一段, 改了整个预览端实时换 (App 的设置页同样直接放它)。 */
+@Composable
+private fun LookSettingsPage(state: PreviewState) {
+    PageFrame("外观设置", onBack = state::pop, sub = "HxLookSettings · 实时生效") {
+        HxLookSettings(state.hxLook, { state.hxLook = it }, Modifier.hxAppear(0))
     }
 }
 
