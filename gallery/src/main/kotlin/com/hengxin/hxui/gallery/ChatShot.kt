@@ -27,6 +27,11 @@ import androidx.compose.ui.unit.dp
 import com.hengxin.hxui.HxFontFace
 import com.hengxin.hxui.HxLook
 import com.hengxin.hxui.HxTheme
+import com.hengxin.hxui.HxSheetHeader
+import com.hengxin.hxui.KitOverlay
+import com.hengxin.hxui.KitOverlayKind
+import com.hengxin.hxui.SheetMetrics
+import com.hengxin.hxui.preview.ChatBoardSkin
 import com.hengxin.hxui.Text
 import com.hengxin.hxui.messageInk
 import com.hengxin.hxui.preview.AutoOpen
@@ -46,7 +51,7 @@ private const val SCALE = 2f
 private const val SETTLE_MS = 2400L
 private const val FRAME_MS = 50L
 
-/** 聊天与协作 7 屏 x 静 深浅 (<屏>-dark / -light.png, 与新稿逐屏对比), 两屏 x 库默认 Ink 皮 (-ink.png), 两条动效帧 (motion-*.png) */
+/** 聊天与协作 7 屏 x 静 深浅 (<屏>-dark / -light.png, 与新稿逐屏对比), 两屏 x 库默认 Ink 皮 (-ink.png), 三个弹层屏走 KitOverlay Rise (<屏>-rise-*.png), 两条动效帧 (motion-*.png) */
 fun main(args: Array<String>) {
     val out = File(args.firstOrNull() ?: "build/chat-shots").apply { mkdirs() }
     // 中文按简体挑回退字体 (标点靠左), 同手机上的 zh-CN
@@ -84,6 +89,43 @@ fun main(args: Array<String>) {
         while (t < SETTLE_MS) { s.render(t * 1_000_000); t += FRAME_MS }
         val image = s.render(SETTLE_MS * 1_000_000)
         File(out, "room-geist-dark.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        s.close()
+    }
+    // 三个弹层屏改走 KitOverlay(kind = Rise) 的窗口层再出一遍 (<屏>-rise-<皮>.png), 应与上面 HxRiseSheet 画的同名屏逐像素一致
+    val sheets = listOf(Scene.Work, Scene.Thread, Scene.Need)
+    for (scene in sheets.filter { only == null || it.name in only || "Rise" in only }) for ((look, tag) in looks) {
+        if (look == Look.Ink && scene != Scene.Thread) continue
+        val s = ImageComposeScene((W * SCALE).toInt(), (H * SCALE).toInt(), Density(SCALE)) {
+            CompositionLocalProvider(LocalDensity provides Density(SCALE)) {
+                HxTheme(look.appearance, overrides = look.skin) {
+                    CompositionLocalProvider(LocalSampleImage provides cat) { Phone { ChatScene(scene, top = STATUS, paintBackground = false, overlay = true) } }
+                }
+            }
+        }
+        var t = 0L
+        while (t < SETTLE_MS) { s.render(t * 1_000_000); t += FRAME_MS }
+        val image = s.render(SETTLE_MS * 1_000_000)
+        File(out, "${scene.name.lowercase()}-rise-$tag.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        s.close()
+    }
+    // 库默认 Ink 皮的页面上开 Rise, 换静皮 (skin), 不画抓手 (handle = false): 面, 遮罩, 字都跟静皮走, 页面仍是 Ink
+    if (only == null || "Rise" in only) {
+        val s = ImageComposeScene((W * SCALE).toInt(), (H * SCALE).toInt(), Density(SCALE)) {
+            CompositionLocalProvider(LocalDensity provides Density(SCALE)) {
+                HxTheme(Look.Ink.appearance, overrides = Look.Ink.skin) {
+                    Phone {
+                        Text("页面 (Ink 皮)", messageInk().ink, 17, Modifier.padding(top = STATUS + 16.dp, start = 20.dp), weight = FontWeight.SemiBold)
+                        KitOverlay({}, KitOverlayKind.Rise, skin = ChatBoardSkin, top = STATUS + SheetMetrics.THREAD_TOP, handle = false) {
+                            HxSheetHeader("静皮弹层", sub = "KitOverlay Rise · skin = 静 · 无抓手")
+                            Text("面是静皮的 surface, 遮罩盖住状态栏", messageInk().ink2, 14)
+                        }
+                    }
+                }
+            }
+        }
+        var t = 0L
+        while (t < SETTLE_MS) { s.render(t * 1_000_000); t += FRAME_MS }
+        File(out, "rise-skin-ink.png").writeBytes(s.render(SETTLE_MS * 1_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         s.close()
     }
     if (only == null || "Motion" in only) for (auto in listOf(AutoOpen.Thread, AutoOpen.Topic)) motion(out, auto, cat)

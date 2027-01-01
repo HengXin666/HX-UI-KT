@@ -239,7 +239,8 @@ intent.hxNotifyRoute()                            // 启动页 (singleTop) 取�
 | `HxDecisionCard` `HxWorkerList` `HxPill` | 需要你的卡 (第一个按钮主字色实心, 其余次面); 在干活列表 (3dp 灰进度) |
 | `HxComposer` `HxIslandDock` | 浮动输入胶囊与底部三岛; 玻璃只在这一层 (模糊 24, 发丝边, 柔投影) |
 | `HxRiseSheet` `HxRisePage` | 顶 36 圆角的弹层 / 整页, 给 `HxRiseAnchor` 时从触发它的行或岛容器变换长出来, 遮罩淡入 |
+| `KitOverlay(kind = KitOverlayKind.Rise)` | 同 `HxRiseSheet` 那一层, 放进单独的全屏窗口 (安卓 edge-to-edge, 遮罩盖住状态栏, 返回键关, 没有系统暗化); `top` 是顶边在状态栏下的距离 (默认 `SheetMetrics.THREAD_TOP` 68, 需要你 `NEED_TOP` 44, `null` 按内容高), `skin` 整层换皮, `handle` 抓手, `xOnly` 只能点内容里的关闭; 关时先收起再调 `onClose` |
 
 动效: 打开不等数据, 弹层与详情页第一帧就从锚点开始长 (page 弹簧, 内容在容器长到 20% 到 70% 时淡入); 步骤行展开是高度 + 淡入, 正在做到做完交叉淡入; 状态变了才动 (标记色, 进度条), 空闲不动画, 转圈与微光只在有事在做时出现; 减弱动画时弹层与详情页只淡入, 微光停在静帧。可点的行都有按压缩放, 小件的触控区由 Compose 自动扩到 48dp。
 
-截图: `./gradlew -PdesktopOnly=true :gallery:chatShots` 按新稿同一台手机 (390x844dp, 2x) 出 7 屏 x 深浅, 外加两屏的库默认皮, 一张 Geist 字体的群聊屏 (`room-geist-dark`) 与两条动效帧; CI 的 `chat-shots` 产物。截图里中文按简体字形 (`gallery/fontconfig/fonts.conf`, CI 先装 `fonts-noto-cjk`); 桌面 Skia 落到中文回退字体时多行字每行多约 1dp, `MESSAGE_LINE_FIX_SP` 只在桌面减掉。
+截图: `./gradlew -PdesktopOnly=true :gallery:chatShots` 按新稿同一台手机 (390x844dp, 2x) 出 7 屏 x 深浅, 外加两屏的库默认皮, 一张 Geist 字体的群聊屏 (`room-geist-dark`), 三个弹层屏改走 `KitOverlay` Rise 的 `<屏>-rise-*` (与同名屏逐像素一致), 一张 Ink 页面上换静皮无抓手的 `rise-skin-ink`, 与两条动效帧; CI 的 `chat-shots` 产物。截图里中文按简体字形 (`gallery/fontconfig/fonts.conf`, CI 先装 `fonts-noto-cjk`); 桌面 Skia 落到中文回退字体时多行字每行多约 1dp, `MESSAGE_LINE_FIX_SP` 只在桌面减掉。
