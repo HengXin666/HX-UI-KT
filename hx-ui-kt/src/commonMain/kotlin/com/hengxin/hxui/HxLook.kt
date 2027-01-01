@@ -1,4 +1,4 @@
-// HX-UI: 无对应件。外观里用户自己能换的几项 (字体, 线条风格, 线条颜色, 数字卡布局): 一个 HxLook 经 CompositionLocal 下发, 库件都读它; App 的设置页直接放 HxLookSettings
+// HX-UI: 无对应件。外观里用户自己能换的几项 (字体, 线条风格, 线条颜色, 数字卡布局, 坐标轴): 一个 HxLook 经 CompositionLocal 下发, 库件都读它; App 的设置页直接放 HxLookSettings
 package com.hengxin.hxui
 
 import androidx.compose.animation.animateColorAsState
@@ -80,7 +80,7 @@ object HxTint {
 }
 
 /**
- * 用户可换的外观: 字体, 线条风格, 线条颜色, 数字卡布局。放进 `Appearance(hxLook = ...)` 由 [HxTheme] 下发, 也可以用 [HxLookScope] 局部换;
+ * 用户可换的外观: 字体, 线条风格, 线条颜色, 数字卡布局, 坐标轴。放进 `Appearance(hxLook = ...)` 由 [HxTheme] 下发, 也可以用 [HxLookScope] 局部换;
  * 存取用 [encode] / [HxLook.decode] (一行字符串, 放进 App 自己的设置存储)。
  */
 @Immutable
@@ -89,12 +89,15 @@ data class HxLook(
     val chart: ChartStyle = ChartStyle.Glow,
     val tint: Color = HxTint.Teal,
     val stat: StatLayout = StatLayout.Stacked,
+    /** 走势数字卡画细纵轴 (整刻度发丝线 + 刻度字)。 */
+    val axis: Boolean = true,
 ) {
-    /** 一行字符串, 如 `font=Geist;chart=Glow;tint=FF4FE0C0;stat=Stacked` (tint=ink 表示主字色)。 */
+    /** 一行字符串, 如 `font=Geist;chart=Glow;tint=FF4FE0C0;stat=Stacked;axis=on` (tint=ink 表示主字色)。 */
     fun encode(): String = listOf(
         "font=${font.name}", "chart=${chart.name}",
         "tint=" + if (tint == Color.Unspecified) "ink" else (tint.toArgb().toLong() and 0xFFFFFFFFL).toString(16).uppercase().padStart(8, '0'),
         "stat=${stat.name}",
+        "axis=" + if (axis) "on" else "off",
     ).joinToString(";")
 
     companion object {
@@ -111,6 +114,7 @@ data class HxLook(
                     else -> t.toLongOrNull(16)?.let { Color(it.toInt()) } ?: d.tint
                 },
                 stat = StatLayout.entries.firstOrNull { it.name == m["stat"] } ?: d.stat,
+                axis = when (m["axis"]) { "on" -> true; "off" -> false; else -> d.axis },
             )
         }
     }
@@ -126,7 +130,7 @@ fun HxLookScope(look: HxLook, content: @Composable () -> Unit) {
 }
 
 /**
- * 现成的设置段: 字体 / 线条风格 / 线条颜色 / 数字卡布局 四行, 改了立刻回调 (由调用方存下并放回 `Appearance.hxLook`);
+ * 现成的设置段: 字体 / 线条风格 / 线条颜色 / 数字卡布局 / 显示坐标轴 五行, 改了立刻回调 (由调用方存下并放回 `Appearance.hxLook`);
  * preview 为真时底下带一张按当前选择画的走势卡。App 的 "设置" 页直接放这一段即可。
  */
 @Composable
@@ -150,6 +154,9 @@ fun HxLookSettings(
             })
             KitRow("数字卡布局", sub = if (look.stat == StatLayout.Stacked) "数字在上, 走势铺满下半张卡" else "走势当整张卡的底", end = {
                 StillSegment(StatLayout.entries, look.stat, { it.label }, { onChange(look.copy(stat = it)) })
+            })
+            KitRow("显示坐标轴", sub = "数字卡走势上的刻度线与刻度值", end = {
+                FlatSwitch(look.axis) { onChange(look.copy(axis = it)) }
             })
         }
         if (preview) HxLookScope(look) {

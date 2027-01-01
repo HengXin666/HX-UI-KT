@@ -76,16 +76,21 @@ fun DrawScope.chartTip(tm: TextMeasurer, at: Offset, text: String, dot: Color, i
 }
 
 /**
- * 读数手势: 鼠标只看悬停; 手指按住到长按时长或横向先过手势阈值就开始读数并跟手, 松手清掉; 竖向先过阈值就放手给外层滚动;
+ * 读数手势: 鼠标悬停即读 (进入, 移动, 按住拖动都跟, 移出清掉); 手指按住到长按时长或横向先过手势阈值就开始读数并跟手, 松手清掉; 竖向先过阈值就放手给外层滚动;
  * 都没有就松手算点一下: 不吃掉这次点按, 外层卡片的点击照常进下一层, 同时回调 [onTap]。
  */
 private suspend fun PointerInputScope.chartTouch(set: (Float?) -> Unit, onTap: () -> Unit) = awaitEachGesture {
     val first = awaitPointerEvent()
     val ch = first.changes.first()
     if (ch.type == PointerType.Mouse) {
-        when (first.type) {
-            PointerEventType.Move, PointerEventType.Enter -> set(ch.position.x)
-            PointerEventType.Exit -> set(null)
+        // 鼠标: 进入即读, 悬停移动和按住拖动都跟, 移出清掉; 不吃事件, 卡片的点击照常
+        var ev = first
+        while (true) {
+            val m = ev.changes.firstOrNull() ?: break
+            if (m.type != PointerType.Mouse) break
+            if (ev.type == PointerEventType.Exit) { set(null); break }
+            set(m.position.x)
+            ev = awaitPointerEvent()
         }
         return@awaitEachGesture
     }

@@ -1,6 +1,7 @@
-// HX-UI: 无对应件。走势数字卡 (展板 v6 的 A / B): 替掉 "大数字 + 右边一根细灰线" 的数字块; 布局按 HxLook.stat, 线按 HxLook.chart / tint 画, 按住拖动读数, 数字变化逐位滚动
+// HX-UI: 无对应件。走势数字卡 (展板 v6 的 A / B): 替掉 "大数字 + 右边一根细灰线" 的数字块; 布局按 HxLook.stat, 线按 HxLook.chart / tint 画, 细纵轴按 HxLook.axis, 按住拖动或鼠标悬停读数 (跟点浮标), 数字变化逐位滚动
 package com.hengxin.hxui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,14 +21,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** 走势数字卡的尺寸 (展板 v6 CSS px = dp)。 */
@@ -59,6 +76,20 @@ object StatTrend {
 
     /** 纵轴上下各留值域的 18% (展板 v6: 值域 ±4), 线不贴顶贴底。 */
     const val PAD_FRAC = 0.18f
+
+    /** 细纵轴: 刻度字 10sp 三级字, 贴卡右边 12dp, 字底离发丝线 2dp; 最多 3 条刻度。 */
+    const val Y_SP = 10f
+    val Y_INSET = 12.dp
+    val Y_GAP = 2.dp
+    const val Y_MAX_TICKS = 3
+
+    /** B 的刻度字压在走势上, 再淡一档 (三级字 x 0.7), 不和左上的数字抢。 */
+    const val B_Y_ALPHA = 0.7f
+
+    /** 读数浮标: 11sp, 左右 8 / 上下 3dp 的胶囊, 离点 10dp, 离卡边至少 6dp。 */
+    const val TAG_SP = 11f
+    val TAG_LIFT = 10.dp
+    val TAG_EDGE = 6.dp
 }
 
 /**
@@ -66,7 +97,8 @@ object StatTrend {
  * - [StatLayout.Stacked] (A): 数字在左上, [side] (默认峰值 / 均值) 在右上, 走势铺满下半张卡, 底下 [axis] 时间轴 (如 "1 小时前", "30 分", "现在 36.4%")。
  * - [StatLayout.Backdrop] (B): 走势当整张卡的底, 数字压在左上, [range] (如 "近 1 小时") 是右上的胶囊。
  * 不给 layout 就按用户设置 ([LocalHxLook] 的 stat)。线按线条风格与颜色画; [color] 只认警告 / 严重色, [tone] 过线时给数字和线上语义色。
- * 按住或横拖读数: 竖线与点跟手, 大数字换成那一刻的值 (逐位滚动), 说明换成 [at] 给的时刻; 松手回到现在。[pinned] 固定读第几个点 (截图用)。
+ * 按住或横拖读数 (桌面鼠标悬停即读): 竖线与点跟手, 点旁一个浮标写 "值 · 时刻" (夹在卡内), 大数字换成那一刻的值 (逐位滚动), 说明换成 [at] 给的时刻; 松手或移开回到现在。[pinned] 固定读第几个点 (截图用)。
+ * [yAxis] (默认跟 [LocalHxLook] 的 axis) 画细纵轴: 2 到 3 条整刻度发丝线, 刻度字贴在卡内右边 (如 25% / 50%, 10k), [yFmt] 可自定刻度字。
  */
 @Composable
 fun StatTrendCard(
@@ -85,6 +117,8 @@ fun StatTrendCard(
     color: Color = Color.Unspecified,
     tone: DataTone = DataTone.Neutral,
     pinned: Int? = null,
+    yAxis: Boolean = LocalHxLook.current.axis,
+    yFmt: ((Float) -> String)? = null,
     onTap: (() -> Unit)? = null,
 ) {
     if (values.size < 2) return
@@ -103,6 +137,11 @@ fun StatTrendCard(
     val active = if (widthPx > 0f) read.point(values.size, 0f, widthPx - inset, pinned) else null
     val shown = active?.let { fmt(values[it]) } ?: value
     val note = active?.let { at?.invoke(it) } ?: caption
+    val tm = rememberTextMeasurer()
+    // 浮标淡入淡出按 HxMotion; 松手后用最后读过的点画完淡出
+    var lastRead by remember { mutableStateOf(values.lastIndex) }
+    if (active != null) lastRead = active.coerceIn(0, values.lastIndex)
+    val tagAlpha by animateFloatAsState(if (active != null) 1f else 0f, hxSpec(if (active != null) HxMotion.fadeInFast() else HxMotion.fadeOutFast()), label = "statTag")
     val sideRows = side ?: listOf("峰值" to fmt(values.max()) + unit.trim(), "均值" to fmt(values.average().toFloat()) + unit.trim())
     val num = tone.color()
 
@@ -118,7 +157,7 @@ fun StatTrendCard(
     }
 
     @Composable
-    fun chart(mod: Modifier, lineTop: Dp, lineH: Dp) = Canvas(mod.onSizeChanged { widthPx = it.width.toFloat() }.then(touch)) {
+    fun chart(mod: Modifier, lineTop: Dp, lineH: Dp, backdrop: Boolean) = Canvas(mod.onSizeChanged { widthPx = it.width.toFloat() }.then(touch)) {
         val lo0 = values.min()
         val hi0 = values.max()
         val pad = ((hi0 - lo0).takeIf { it > 0f } ?: 1f) * StatTrend.PAD_FRAC
@@ -128,14 +167,23 @@ fun StatTrendCard(
         val t = lineTop.toPx()
         val h = lineH.toPx()
         val pts = values.mapIndexed { i, v -> Offset(i * w / values.lastIndex, t + (1f - (v - lo) / span) * h) }
+        val ticks = if (yAxis) statTicks(lo, lo + span) else emptyList()
+        val tickY = { v: Float -> t + (1f - (v - lo) / span) * h }
+        statGrid(ticks.map(tickY), st.hair, backdrop)
         val path = Path().apply { pts.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
         val area = Path().apply { addPath(path); lineTo(pts.last().x, size.height); lineTo(0f, size.height); close() }
         drawPath(area, st.fade(line, pts.minOf { it.y }, size.height))
         trendLine(st, path, line)
         trendDot(st, pts.last(), dot)
+        statYLabels(tm, ticks, tickY, yFmt ?: { statAxisFmt(it, unit) }, c.textTertiary.copy(alpha = c.textTertiary.alpha * if (backdrop) StatTrend.B_Y_ALPHA else 1f), c.surface, pts.last())
         active?.takeIf { it != values.lastIndex }?.let { i ->
             drawLine(st.now.copy(alpha = 0.5f), Offset(pts[i].x, t - 4.dp.toPx()), Offset(pts[i].x, size.height), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
             trendDot(st, pts[i], dot)
+        }
+        if (tagAlpha > 0f) {
+            val i = lastRead.coerceIn(0, values.lastIndex)
+            val text = listOfNotNull(fmt(values[i]) + unit.trim(), at?.invoke(i)?.takeIf { it.isNotEmpty() }).joinToString(" · ")
+            statTag(tm, pts[i], text, c.text, c.background, tagAlpha, if (backdrop) t else 0f)
         }
     }
 
@@ -153,13 +201,13 @@ fun StatTrendCard(
                     }
                 }
             }
-            chart(Modifier.padding(top = 4.dp).fillMaxWidth().height(StatTrend.A_CHART), StatTrend.A_LINE_TOP, StatTrend.A_LINE_H)
+            chart(Modifier.padding(top = 4.dp).fillMaxWidth().height(StatTrend.A_CHART), StatTrend.A_LINE_TOP, StatTrend.A_LINE_H, false)
             if (axis.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(start = StatTrend.PAD_X, end = StatTrend.PAD_X, top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 axis.forEach { StillText(it, c.textTertiary, StatTrend.AXIS_SP, lead = 1.3f) }
             }
         }
         StatLayout.Backdrop -> Box(card.height(StatTrend.B_HEIGHT)) {
-            chart(Modifier.fillMaxSize(), StatTrend.B_LINE_TOP, StatTrend.B_LINE_H)
+            chart(Modifier.fillMaxSize(), StatTrend.B_LINE_TOP, StatTrend.B_LINE_H, true)
             header(Modifier.padding(start = StatTrend.PAD_X, top = StatTrend.PAD_TOP))
             if (range.isNotEmpty()) Box(
                 Modifier.align(Alignment.TopEnd).padding(top = 16.5.dp, end = 16.dp).clip(RoundedCornerShape(99.dp))
@@ -174,4 +222,84 @@ fun trendFmt(v: Float): String {
     val r = kotlin.math.abs((v * 10f).roundToInt())
     val sign = if (v < 0f && r > 0) "-" else ""
     return if (r % 10 == 0) "$sign${r / 10}" else "$sign${r / 10}.${r % 10}"
+}
+
+private val STAT_NICE = floatArrayOf(1f, 2f, 2.5f, 5f, 10f)
+
+/**
+ * 细纵轴的整刻度: 落在 (lo, hi) 里的 2 到 [StatTrend.Y_MAX_TICKS] 个, 步长取 1 / 2 / 2.5 / 5 x 10^n;
+ * 值域太窄凑不出两个时只给一个 (居中那个整数)。
+ */
+fun statTicks(lo: Float, hi: Float, max: Int = StatTrend.Y_MAX_TICKS): List<Float> {
+    if (!(hi > lo) || !lo.isFinite() || !hi.isFinite()) return emptyList()
+    val raw = (hi - lo) / (max + 1)
+    val mag = 10f.pow(floor(log10(raw)))
+    for (m in listOf(mag, mag * 10f)) for (k in STAT_NICE) {
+        val step = k * m
+        if (step < raw) continue
+        val first = ceil(lo / step + 1e-4f) * step
+        val ticks = generateSequence(first) { it + step }.takeWhile { it < hi - step * 1e-4f }.map { snap(it, step) }.toList()
+        if (ticks.size in 2..max) return ticks
+        if (ticks.size < 2) return ticks
+    }
+    return emptyList()
+}
+
+// 0.1 + 0.2 这类浮点误差收回到步长的整数倍
+private fun snap(v: Float, step: Float): Float = ((v / step).roundToInt() * step).let { if (abs(it) < step * 1e-3f) 0f else it }
+
+/** 刻度字: 千以上写 k / M (10k, 1.5M), 小于 1 的步长留一位小数; 单位短 (%, ms) 时跟在数后, 长单位不写 (说明里有)。 */
+fun statAxisFmt(v: Float, unit: String = ""): String {
+    val a = abs(v)
+    val num = when {
+        a >= 1_000_000f -> trendFmt(v / 1_000_000f) + "M"
+        a >= 1_000f -> trendFmt(v / 1_000f) + "k"
+        else -> trendFmt(v)
+    }
+    val u = unit.trim()
+    return if (u.isNotEmpty() && u.length <= 2) num + u else num
+}
+
+/** 纵轴的发丝横线, 铺满卡宽, 画在走势下面; backdrop (B) 从左往右渐显, 左上压着数字与说明的那段不画线。 */
+private fun DrawScope.statGrid(ys: List<Float>, hair: Color, backdrop: Boolean) = ys.forEach { ly ->
+    if (backdrop) drawLine(Brush.horizontalGradient(0.35f to Color.Transparent, 0.6f to hair), Offset(0f, ly), Offset(size.width, ly), 1f)
+    else drawLine(hair, Offset(0f, ly), Offset(size.width, ly), 1f)
+}
+
+/**
+ * 刻度字: 贴卡右边, 坐在各自发丝线上方, 画在走势之上, 字形描一圈卡面色 (走势穿过时字仍清楚);
+ * 线右端的 "现在" 点挡住字时字往左让开点。
+ */
+private fun DrawScope.statYLabels(tm: TextMeasurer, ticks: List<Float>, y: (Float) -> Float, label: (Float) -> String, ink: Color, surface: Color, end: Offset) {
+    val style = TextStyle(color = ink, fontSize = StatTrend.Y_SP.sp, fontFeatureSettings = "tnum")
+    val gap = StatTrend.Y_GAP.toPx()
+    val right = size.width - StatTrend.Y_INSET.toPx()
+    val clear = 8.dp.toPx()
+    val halo = 3.dp.toPx()
+    ticks.forEach { v ->
+        val ly = y(v)
+        val t = tm.measure(label(v), style)
+        var x = right - t.size.width
+        val top = ly - gap - t.size.height
+        if (end.x > x - clear && end.y > top - clear && end.y < ly + clear) x = end.x - clear * 2 - t.size.width
+        // 字形描一圈卡面色 (不是方块), 走势穿过时字仍清楚, 又看不出底板
+        drawText(tm.measure(label(v), style.copy(color = surface, drawStyle = Stroke(halo, join = StrokeJoin.Round))), topLeft = Offset(x, top))
+        drawText(t, topLeft = Offset(x, top))
+    }
+}
+
+/** 读数浮标: 主字色胶囊底色字, 在点上方 [StatTrend.TAG_LIFT], 顶不下 (或会压到 minTop 以上的数字区, B) 就放到点下方; 左右夹在卡内。 */
+private fun DrawScope.statTag(tm: TextMeasurer, at: Offset, text: String, ink: Color, onInk: Color, alpha: Float, minTop: Float) {
+    val t = tm.measure(text, TextStyle(color = onInk, fontSize = StatTrend.TAG_SP.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"))
+    val padX = 8.dp.toPx()
+    val padY = 3.dp.toPx()
+    val bw = t.size.width + padX * 2
+    val bh = t.size.height + padY * 2
+    val edge = StatTrend.TAG_EDGE.toPx()
+    val lift = StatTrend.TAG_LIFT.toPx()
+    val bx = (at.x - bw / 2).coerceIn(edge, (size.width - bw - edge).coerceAtLeast(edge))
+    val above = at.y - lift - bh
+    val by = (if (above >= maxOf(edge, minTop)) above else at.y + lift).coerceIn(0f, (size.height - bh).coerceAtLeast(0f))
+    drawRoundRect(ink.copy(alpha = ink.alpha * alpha), Offset(bx, by), Size(bw, bh), CornerRadius(bh / 2))
+    drawText(t, topLeft = Offset(bx + padX, by + padY), alpha = alpha)
 }

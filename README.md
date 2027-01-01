@@ -44,7 +44,7 @@ Aioa.tokens.shell.level.sheetGap; Aioa.tokens.type.sm          // 材质数值�
 
 图表与用量件按一套画法出图: 历史中性灰, 只有 "现在" 是主字色, 警告 / 严重色只在过线时出现; 条是连续细条, 线与柱都能按住读数, 不描线不荧光。颜色只经 `stillInk()` 取, 传进件的颜色只认警告与严重色, 其余按灰阶画。规则见 `docs/hx-ui-kt.md` 7.1。
 
-外观里用户能换的几项收在 `HxLook`: 字体 (Inter / Geist), 线条风格 (荧光 / 平, 默认荧光), 线条颜色 (默认青 #4FE0C0), 走势数字卡布局 (A 数字在上 / B 走势作底)。`Appearance(hxLook = ...)` 下发, App 的设置页直接放 `HxLookSettings(look, onChange)`, 存取用 `look.encode()` / `HxLook.decode()`。见 `docs/hx-ui-kt.md` 7.3。
+外观里用户能换的几项收在 `HxLook`: 字体 (Inter / Geist), 线条风格 (荧光 / 平, 默认荧光), 线条颜色 (默认青 #4FE0C0), 走势数字卡布局 (A 数字在上 / B 走势作底), 数字卡是否显示坐标轴 (默认显示)。`Appearance(hxLook = ...)` 下发, App 的设置页直接放 `HxLookSettings(look, onChange)`, 存取用 `look.encode()` / `HxLook.decode()`。见 `docs/hx-ui-kt.md` 7.3。
 
 ```kotlin
 Meter(0.86f)                                       // 过 80% 自动警告色, 过 90% 严重色
