@@ -88,6 +88,64 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 
 不做: 光效, 呼吸, 空闲时循环动画 (加载转圈除外)。
 
+## 7.1 数据件: 静 (#16)
+
+主人要监控与可视化页 "以数据为准", 看得到, 读得懂, 摸得到; 原来同一屏混着分段格子条, 荧光线, 彩虹分类色和 1 秒的描线入场。数据件 (图表, 用量, 状态格) 的颜色只经 `Still.kt` 的 `stillInk()` 取, 调用方传的颜色只认警告与严重:
+
+| 角色 | 取法 | 用途 |
+| --- | --- | --- |
+| `hist` | 面到主字色 15% | 历史柱 |
+| `line` | 面到主字色 61% | 历史线, 正常的占用条 |
+| `now` | 主字色 | "现在" 那一点 / 那一根, 读数气泡底 |
+| `track` / `hair` | 图表墨色的空轨与网格 | 条的底, 发丝线 |
+| `warn` / `crit` | 警告 / 危险令牌 | 只在过线时: 用量到 80% 警告, 到 90% 或失败 / 5xx 严重 |
+
+- 条: 连续细条 4dp (重点 6dp), 圆头, 空轨打底; 不分段, 不彩虹 (`Meter` `UsageBar` `TickMeter`)。占比 (状态码) 是一根堆叠条 + 灰阶图例, 只有失败段着色。
+- 线: 历史灰线 + 极淡渐隐面 (主字色 14%), 末端一个主字色点; 柱: 历史深灰, 只有当前那根是主字色; 状态格正常是灰, 只有降级 / 宕机着色; 热力格是空格到主字色的灰阶。
+- 数字: `BigNumber` 中等字重, 字距收紧, 小灰单位; 层级靠 "大数字 → 一句人话 → 细节", 不靠颜色。
+- 交互: 折线与柱图都能按住或横拖读数 (`ChartRead.kt`, 竖着滑让给外层滚动, 点一下照常进下一层)。
+- 动效: 首帧直接画出, 不描线, 不呼吸; 荧光线回来了但做成可选的线条风格 (7.3); 数值变化走 `HxMotion` (占用条与环 `smooth`, 数字 180ms 滚过去)。
+
+### 7.2 静皮肤与版式件
+
+`HxTheme(Appearance(dark = true 或 false), HxStillSkin)` 换成静的中性阶 (深: 底 #121315 / 面 #1B1C1F / 次面 #232427 / 空轨 #2A2B2F / 主字 #EDEDEB; 浅: #F6F6F4 / #FFFFFF / #EDEDEA / #E4E4E0 / #17181A), 主按钮是主字色实心胶囊, 次按钮是次面胶囊, 朱色只给 "需要你" 与严重。默认皮不变, 静是可选的。
+
+版式件 (`StillParts.kt` `StillControls.kt`), 都照新稿 v4 的 CSS 量出来, 整屏与展板逐 dp 对齐 (差 1-2dp, 来自 Inter 与 Geist 的字形度量):
+
+| 件 | 新稿 | 用途 |
+| --- | --- | --- |
+| `StillText` | 各处 `line-height:1` | 单行字行高等于字号, 中英混排不被回退字体撑高 |
+| `RollingNumber` / `StillStat` | `big` `pair` `hero2` | 大数字 (逐位滚动) + 小灰标签 + 一句人话, 右侧可放迷你走势, 下方可放占用条 |
+| `StatRow` | `quad` | 一排小读数 |
+| `StillSection` / `StillBlock` / `HairLine` / `SectionHead` | `sec2` `blk` 发丝线 `bh` | 区块靠留白与发丝线分, 弹层里用页底色圆角块, 不叠卡中卡 |
+| `QuotaRow` / `MeterRows` | `q` `kv3` | 额度行 (6dp 条 + 人话), 设备用量行 |
+| `AlertRow` / `HairList` | `al` | 告警行: 语义色小点 + 两行字 + › |
+| `LaneChart` | `tl` | Agent 时间轴: 泳道发丝线, 12dp 灰段, 朱色现在线伸出泳道底 |
+| `LineTabs` / `StillSegment` / `CapsuleButton` | `seg2` `sseg` `pri` `sec` | 下划线页签, 胶囊分段, 胶囊按钮 |
+| `AreaTrend` | 走势 | 多系列, 空值断开, 参考线虚线, 按住读每个系列 |
+
+预览端 "组件 → 数据 · 静" 里有每个件和照展板拼的三屏 (需要你 · 数据, 主机详情, CF 额度); `:gallery:previewShots` 按 390x844dp 出 `still-{bell,host,cf,page}-{dark,light}.png`, 可与展板裁图并排。
+
+### 7.3 外观设置: 字体, 线条风格, 线条颜色, 数字卡布局, 坐标轴 (#16)
+
+主人 2027-01-01: 讨厌 "大数字在左, 右边一根细灰线" 的数字卡; v6 展板的 A / B 都要; 要回原来的荧光线; 字体, 线条这些都要能在设置里换。所以这几项不写死在件里, 收成一个 `HxLook` (`HxLook.kt`):
+
+| 项 | 取值 | 默认 | 作用 |
+| --- | --- | --- | --- |
+| `font` | `HxFontFace.Inter` / `Geist` | Inter | 西文与数字 (中文跟系统); Geist 为 SIL OFL 1.1, 许可在 `files/GEIST-OFL.txt` |
+| `chart` | `ChartStyle.Glow` / `Plain` | Glow | 折线, 面积, 火花线, 组合图主线, 亮柱 (`Glow.kt`) |
+| `tint` | `HxTint.Teal` (#4FE0C0) / Sky / Violet / Rose / Lime / Ink, 或任意色 | Teal | 荧光时的线色; 警告 / 严重色照旧只在过线时出现 |
+| `stat` | `StatLayout.Stacked` (A) / `Backdrop` (B) | A | `StatTrendCard` 的布局 |
+| `axis` | `true` / `false` | 开 | `StatTrendCard` 的细纵轴 (主人 2027-01-01 17:01: "会不会缺少了个Y轴") |
+
+- 下发: `HxTheme(Appearance(..., hxLook = look))` 提供 `LocalHxLook` 与对应字体; 局部换用 `HxLookScope(look) { }`。`stillInk()` 按它给出 `trend` (线色) / `glow` / `dark`, 图表只经 `trendLine` / `trendDot` / `trendGlow` / `st.fade` 画, 所以换一项整屏跟着变。
+- 存取: `look.encode()` 得一行字符串 (如 `font=Geist;chart=Glow;tint=FF4FE0C0;stat=Stacked;axis=on`), `HxLook.decode(s)` 读回, 认不得的项取默认。
+- 设置页: App 的 "设置" 直接放 `HxLookSettings(look, onChange)`: 字体 / 线条风格 / 线条颜色 / 数字卡布局 / 显示坐标轴 五行, 底下一张按当前选择画的走势卡预览。预览端首页 "外观设置" 就是这一段, 改了整个预览端实时换。
+- 荧光 (原 `Neon.kt` 改良, 照 v6 gen.py): 线宽 2dp; 外晕 5 倍宽 12% 高斯模糊 6dp, 内晕 2.2 倍宽 30% 模糊 2dp, 本色线, 0.45 倍宽白芯 50%; 现在点 12dp 14% + 6.5dp 35% + 3.2dp 白; 线下面 28% → 6% (60% 处) → 0; 现在那根柱身后一圈同色模糊光。模糊走 `Paint.blur` (安卓 `BlurMaskFilter`, API 28 起硬件加速生效; 桌面 Skia `MaskFilter`)。浅色底上光晕 ×0.7, 不加白芯, 线色自动补到 3:1 对比度。平 = 7.1 的灰阶画法。
+- `StatTrendCard` (`StatTrend.kt`): A = 标签 13 / 大数字 52 (中等字重, 字距 -1.5) / 单位 20 / 一句话 13 在左上, 峰值 / 均值在右上, 走势 118dp 高贴卡边铺满 (线在 12..104), 底下时间轴 11; B = 卡高 220, 走势当整张卡的底 (线在 92..204), 数字压在左上, 右上范围胶囊。按住或横拖读数, 桌面鼠标悬停即读 (进入 / 移动 / 按住拖动都跟, 移出回到现在): 竖线与点跟手, 点旁一个 11sp 主字色胶囊浮标写 "值 · 时刻" (如 `24.2% · 21 分钟前`, 时刻取 `at`), 离点 10dp, 左右夹在卡内离边 6dp, 上方放不下 (B 会压到数字区) 就放到点下方, 淡入 / 淡出按 `HxMotion.fadeInFast` / `fadeOutFast`; 大数字换成那一刻的值 (逐位滚动), 说明换成那一刻。主机详情用它替掉原来的大数字 + 细灰线。
+- 细纵轴 (`yAxis`, 默认跟 `HxLook.axis`): 在线所在的值域 (上下各留 18%) 里取 2 到 3 个整刻度 (`statTicks`, 步长 1 / 2 / 2.5 / 5 x 10^n), 发丝线铺满卡宽画在走势下, 刻度字 10sp 三级字贴卡内右边 12dp, 坐在线上方 2dp, 画在走势之上并描一圈卡面色 (线穿过时仍清楚, 不见底板); "现在" 点挡字时字往左让。刻度字 `statAxisFmt`: 千以上 `10k` / `1.5M`, 单位不超过两个字 (`%`, `ms`) 时跟在数后; 要别的写法传 `yFmt`。B 的刻度字再淡一档 (×0.7), 发丝线从左往右渐显, 左上压着数字与说明的那段没有线。
+- 出图: `:gallery:previewShots` 另出 `stat-{a,b}-{glow,plain}-{dark,light}.png`, `stat-a-{inter,geist}-dark.png`, `stat-a-read-dark.png`, `stat-b-read-light.png`, 纵轴 `stat-{a,b}-yaxis-{dark,light}.png` / 关掉 `stat-{a,b}-noaxis-dark.png`, 鼠标悬停 (真发鼠标事件) `stat-{a,b}-hover-{dark,light}.png` (390 宽 2x, 与 v6 展板手机框同尺寸), 以及 `still-settings-{dark,light}.png`, `still-page-geist-plain.png`。
+
 ## 8. 权限 (#7)
 
 申请, 状态, 说明与引导, 跳设置都在库里, 界面只用库里的件 (`KitNotice` + `HxButton`)。库的清单不声明任何权限, 使用方在自己的清单里声明要用的那几项。

@@ -36,6 +36,9 @@ jobs:
         run: ./gradlew :hx-ui-kt:assemble :hx-ui-kt:publishAllPublicationsToPagesRepository --no-daemon --stacktrace
       - name: seed 推导与 HX-UI 逐位一致
         run: ./gradlew :hx-ui-kt:desktopTest --tests com.hengxin.hxui.SeedTest --no-daemon
+      # 运行机默认没有中文字体, 不装的话截图里的中文全是空白
+      - name: 中文字体
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - name: 画廊截图
         run: ./gradlew :gallery:screenshots :gallery:previewShots --no-daemon
       - name: 安卓预览端安装包

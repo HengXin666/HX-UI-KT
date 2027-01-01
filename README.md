@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.5.0")
+    implementation("io.github.hengxin666:hx-ui-kt:0.6.0")
 }
 ```
 
@@ -39,6 +39,29 @@ HxSeedTheme.from3(HxSeedInput(bg = "#2e3440", fg = "#eceff4", accent = "#88c0d0"
 HxSeed.derive(nord, 0.5)                                       // HX-UI 变量名 -> hex, 给非 Compose 的地方
 Aioa.tokens.shell.level.sheetGap; Aioa.tokens.type.sm          // 材质数值与字号阶
 ```
+
+### 数据件: 静 (0.6.0 起)
+
+图表与用量件按一套画法出图: 历史中性灰, 只有 "现在" 是主字色, 警告 / 严重色只在过线时出现; 条是连续细条, 线与柱都能按住读数, 不描线不荧光。颜色只经 `stillInk()` 取, 传进件的颜色只认警告与严重色, 其余按灰阶画。规则见 `docs/hx-ui-kt.md` 7.1。
+
+外观里用户能换的几项收在 `HxLook`: 字体 (Inter / Geist), 线条风格 (荧光 / 平, 默认荧光), 线条颜色 (默认青 #4FE0C0), 走势数字卡布局 (A 数字在上 / B 走势作底), 数字卡是否显示坐标轴 (默认显示)。`Appearance(hxLook = ...)` 下发, App 的设置页直接放 `HxLookSettings(look, onChange)`, 存取用 `look.encode()` / `HxLook.decode()`。见 `docs/hx-ui-kt.md` 7.3。
+
+```kotlin
+Meter(0.86f)                                       // 过 80% 自动警告色, 过 90% 严重色
+TickMeter(listOf(TickPart(.82f, c.text, "2xx"), TickPart(.02f, c.danger, "5xx")))   // 只有 5xx 着色
+FocusBars(perHour, labels = hours)                // 历史深灰, 当前一根主字色, 按住逐根读数
+```
+
+静皮肤 (可选, 深浅两套) 与照新稿拼整屏的版式件 (`StillStat` 大数字块, `QuotaRow` 额度行, `MeterRows` 用量行, `AlertRow` 告警行, `LaneChart` 时间轴, `LineTabs` / `StillSegment` / `CapsuleButton`) 见 `docs/hx-ui-kt.md` 7.2:
+
+```kotlin
+HxTheme(Appearance(dark = true), HxStillSkin) {
+    StillStat("36.4", label = "CPU", unit = "%", caption = "4 核 · 负载 1.42", trailing = { MiniSpark(cpu, height = 64.dp, tip = { "${cpu[it]}%" }) })
+    QuotaRow("Workers 请求", 0.41f, caption = "41,022 / 100,000 次 · 按现在的速度，到重置约用到 78%")
+}
+```
+
+0.6.0 删了的参数: `Meter` / `UsageBar` 的 `segments`, `TickMeter` 的 `ticks` / `gap`, `RankBars` 的 `ticks`, 各图表的 `delayMs`, `HeatCells` / `HeatScale` / `Heatmap` 的颜色, `RadialBars` 的 `from` / `to`, `StackBars` 的 `lineColor`; `Neon.kt` 删掉, 荧光改为 `Glow.kt` 的可选线条风格 (`ChartStyle.Glow`)。
 
 ### 动图头像 (0.4.0 起)
 

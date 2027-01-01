@@ -1,4 +1,4 @@
-// HX-UI: 字体。西文与数字用 Inter (OFL, 子集只留西文与常用符号, 每个字重约 49K), 中文落到系统字体 (安卓 Noto Sans CJK 或厂商字体)。
+// HX-UI: 字体。西文与数字用 Inter 或 Geist (都是 SIL OFL 1.1, 许可在 files/INTER-OFL.txt 与 files/GEIST-OFL.txt; 子集只留西文与常用符号, 每个字重 38-49K), 由 HxLook.font 选; 中文落到系统字体 (安卓 Noto Sans CJK 或厂商字体)。
 package com.hengxin.hxui
 
 import androidx.compose.runtime.Composable
@@ -7,6 +7,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.hengxin.hxui.res.Res
+import com.hengxin.hxui.res.geist_light
+import com.hengxin.hxui.res.geist_medium
+import com.hengxin.hxui.res.geist_regular
+import com.hengxin.hxui.res.geist_semibold
 import com.hengxin.hxui.res.inter_display_light
 import com.hengxin.hxui.res.inter_display_medium
 import com.hengxin.hxui.res.inter_medium
@@ -25,9 +29,31 @@ data class AioaFonts(val text: FontFamily, val display: FontFamily) {
 
 val LocalFonts = staticCompositionLocalOf { AioaFonts(FontFamily.Default, FontFamily.Default) }
 
+/** 按 [HxFontFace] 取一套字体; 默认 Inter。 */
+@Composable
+fun aioaFonts(face: HxFontFace = HxFontFace.Inter): AioaFonts = when (face) {
+    HxFontFace.Inter -> interFonts()
+    HxFontFace.Geist -> geistFonts()
+}
+
+/** Geist (Vercel, SIL OFL 1.1) 放了 Light / Regular / Medium / SemiBold 四档 (由可变字体按字重取出的静态字); 没有 Display 光学尺寸, 大字同样 Normal 取 Light。 */
+@Composable
+private fun geistFonts(): AioaFonts {
+    val light = Font(Res.font.geist_light, FontWeight.Light)
+    val regular = Font(Res.font.geist_regular, FontWeight.Normal)
+    val medium = Font(Res.font.geist_medium, FontWeight.Medium)
+    val semibold = Font(Res.font.geist_semibold, FontWeight.SemiBold)
+    val bold = Font(Res.font.geist_semibold, FontWeight.Bold)
+    val dNormal = Font(Res.font.geist_light, FontWeight.Normal)
+    return AioaFonts(
+        text = FontFamily(light, regular, medium, semibold, bold),
+        display = FontFamily(light, dNormal, medium, semibold, bold),
+    )
+}
+
 /** Inter 只放了 Regular / Medium / SemiBold 与 Display Light / Medium; 更粗的请求落到最近的一档。 */
 @Composable
-fun aioaFonts(): AioaFonts {
+private fun interFonts(): AioaFonts {
     val regular = Font(Res.font.inter_regular, FontWeight.Normal)
     val medium = Font(Res.font.inter_medium, FontWeight.Medium)
     val semibold = Font(Res.font.inter_semibold, FontWeight.SemiBold)

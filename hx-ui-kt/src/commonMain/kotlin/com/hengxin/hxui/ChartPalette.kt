@@ -7,14 +7,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
-// 图表调色板 (#142): 色值全部来自当前主题令牌 (AioaColors, 由 design/theme.json 生成),
-// 这里只做两件事: 按语义挑色, 按底色把对比度补到 3:1 (WCAG 非文字图形)。不写任何色值。
+// 图表调色板 (#142): 色值全部来自当前主题令牌, 按静的规则只用灰阶与两个语义色 (Still.kt), 按底色把对比度补到 3:1 (WCAG 非文字图形)。不写任何色值。
 
 /** 图形与底色的最低对比度。 */
 const val CHART_MIN_CONTRAST = 3f
 private const val FIX_STEP = 0.05f
 private const val FIX_MAX = 0.6f
-private const val CHROMA_MIN = 0.12f
 
 /** 热力格 1..4 级在空格色与主色之间的位置 (0 级是空格)。 */
 private val HEAT_STOPS = floatArrayOf(0.34f, 0.56f, 0.78f, 1f)
@@ -67,34 +65,31 @@ fun ChartPalette.onGlass(ink: ChartInk): ChartPalette {
     return copy(
         primary = p, accent = ink.fix(accent), success = ink.fix(success), warning = ink.fix(warning), danger = ink.fix(danger),
         neutral = ink.fix(neutral), teal = ink.fix(teal), amber = ink.fix(amber), green = ink.fix(green), series = series.map(ink::fix),
-        heat = listOf(ink.track) + (1..HEAT_STOPS.size).map { heatTint(ink.track, p, it) }, grid = ink.grid, track = ink.track,
+        heat = listOf(ink.track) + (1..HEAT_STOPS.size).map { heatTint(ink.track, ink.fix(heat.last()), it) }, grid = ink.grid, track = ink.track,
     )
 }
 
 /**
- * 由主题令牌算调色板: 主色 = 主题强调色 (用户选了彩色时) 否则 chart1;
- * 第二系列 = chart4; 青 / 琥珀 / 绿 = chart2 / chart3 / chart5; 语义色取主题令牌。
+ * 由主题令牌算调色板, 按静的规则 (见 Still.kt): 系列与分类色一律灰阶 (历史线灰, 主字色, 两档暗灰), 正常 (success) 也是灰;
+ * 只有 warning / danger 保留色相, 给过线时用。热力格是空格到主字色的灰阶。
  */
 fun chartPaletteOf(c: AioaColors, dark: Boolean): ChartPalette {
     // 最不利的底: 浅色取更暗的那层 (卡片底), 深色取更亮的那层
     val bgs = listOf(c.background, c.surface)
     fun fix(x: Color) = ensureContrast(x, bgs, dark)
-    val primary = fix(if (chroma(c.accent) >= CHROMA_MIN) c.accent else c.chart1)
-    val accent = fix(c.chart4)
-    val teal = fix(c.chart2)
-    val amber = fix(c.chart3)
-    val green = fix(c.chart5)
-    val success = fix(c.success)
+    val ramp = Still.RAMP.map { fix(lerp(c.surface, c.text, it)) }
+    val primary = fix(c.textSecondary)
+    val strong = fix(c.text)
     val warning = fix(c.warning)
     val danger = fix(c.danger)
     val neutral = fix(c.textSecondary)
     val track = c.surfaceAlt
-    // 顺序: 蓝, 琥珀, 青, 品红, 绿, 灰, 红 (红绿不相邻, 冷暖交替)
-    val series = listOf(primary, amber, teal, accent, green, neutral, danger)
-    val heat = listOf(track) + (1..HEAT_STOPS.size).map { heatTint(track, primary, it) }
+    // 顺序: 历史线灰, 主字色, 两档暗灰 (亮度拉开, 相邻可分)
+    val series = listOf(primary, strong, ramp[0], ramp[1])
+    val heat = listOf(track) + (1..HEAT_STOPS.size).map { heatTint(track, c.text, it) }
     return ChartPalette(
-        primary = primary, accent = accent, success = success, warning = warning, danger = danger, neutral = neutral,
-        teal = teal, amber = amber, green = green, series = series, heat = heat,
+        primary = primary, accent = strong, success = primary, warning = warning, danger = danger, neutral = neutral,
+        teal = ramp[0], amber = ramp[0], green = ramp[1], series = series, heat = heat,
         grid = c.border, axis = c.textSecondary, track = track, dark = dark,
     )
 }
@@ -121,6 +116,3 @@ fun ensureContrast(x: Color, bgs: List<Color>, dark: Boolean, min: Float = CHART
     }
     return out
 }
-
-/** 粗略彩度: 最大与最小分量之差; 黑白灰接近 0。 */
-private fun chroma(c: Color): Float = maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue)

@@ -33,8 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.pow
 
-private const val DRAW_IN_MS = 600
-private const val AREA_ALPHA = 0.14f
+private const val THRESHOLD_ALPHA = 0.8f
 private const val Y_TICKS = 3
 private val AXIS_GAP = 6.dp
 private val X_TICK_SPACING = 72.dp
@@ -46,9 +45,10 @@ data class Point(val label: String, val value: Float)
 data class ChartRef(val value: Float, val label: String, val color: androidx.compose.ui.graphics.Color)
 
 /**
- * 折线图: 左侧 Y 轴刻度 + 网格线, 底部 X 轴时间刻度, 首次出现描线动画, 标出最大 / 最小值, 可选阈值虚线。
- * 鼠标悬停, 手指按住或拖动显示十字线和该点数值; pinned 固定显示某个点 (截图和教学用)。
- * 给了 refs 画参考线并不再另标最大 / 最小; yFormat 写刻度与读数 (如 "¥1,000"); nice 把纵轴取成整刻度 (同 Web niceRange); endLabel 标在最后一个点旁 (现价); color 换线色。
+ * 折线图 (静): 左侧 Y 轴刻度 + 发丝网格, 底部 X 轴时间刻度, 历史灰线 + 极淡渐隐面, 末端 "现在" 主字色点, 标出最大 / 最小值, 可选阈值虚线 (严重色)。
+ * 鼠标悬停, 手指按住或横拖显示竖线和该点数值 (竖着滑交给外层滚动); pinned 固定显示某个点 (截图和教学用)。
+ * 给了 refs 画参考线并不再另标最大 / 最小; yFormat 写刻度与读数 (如 "¥1,000"); nice 把纵轴取成整刻度 (同 Web niceRange); endLabel 标在最后一个点旁 (现价);
+ * color 只认警告 / 严重色与调色板的灰阶系列 (多系列同图时区分), 别的颜色按灰画。
  */
 @Composable
 fun LineChart(
@@ -67,37 +67,17 @@ fun LineChart(
 ) {
     if (points.size < 2) return
     val c = Aioa.colors
-    // 线与气泡用图表主色 (#142); ink 皮肤的 accent 是纯黑 / 纯白, 当线色太重; 给了 color 用它 (如信息流大图跟卡片迷你图同色, #727)
+    // 静: 线是历史线灰; 给了 color 时只认警告 / 严重色与调色板的灰阶系列 (多系列同图), 别的颜色按灰画
     val pal = chartPalette()
-    val tone = color ?: pal.primary
-    val grid = pal.grid
-    val onTone = contrastOn(tone)
-    val neon = Aioa.tokens.dark
+    val st = stillInk()
+    val tone = color?.let { st.of(it, it.takeIf { s -> s in pal.series } ?: st.trend) } ?: st.trend
+    val dot = st.nowOf(color ?: androidx.compose.ui.graphics.Color.Unspecified)
     val measurer = rememberTextMeasurer()
-    val still = LocalReduceMotion.current
-    val progress = remember { Animatable(if (still) 1f else 0f) }
-    if (!still) LaunchedEffect(Unit) { progress.animateTo(1f, tween(DRAW_IN_MS)) }
-    var touch by remember { mutableStateOf<Float?>(null) }
+    val (read, touch) = rememberChartRead(points)
     val small = TextStyle(color = c.textSecondary, fontSize = 10.sp)
-    val bubble = TextStyle(color = onTone, fontSize = 11.sp)
+    val bubble = TextStyle(color = c.background, fontSize = 11.sp, fontFeatureSettings = "tnum")
 
-    Canvas(
-        modifier.fillMaxWidth().height(height)
-            .pointerInput(points) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val e = awaitPointerEvent()
-                        val mouse = e.changes.first().type == PointerType.Mouse
-                        when (e.type) {
-                            PointerEventType.Move -> if (mouse || e.changes.first().pressed) touch = e.changes.first().position.x
-                            PointerEventType.Press -> touch = e.changes.first().position.x
-                            PointerEventType.Release -> if (!mouse) touch = null
-                            PointerEventType.Exit -> touch = null
-                        }
-                    }
-                }
-            },
-    ) {
+    Canvas(modifier.fillMaxWidth().height(height).then(touch)) {
         val yText = yFormat ?: ::fmt
         val rawMin = listOfNotNull(points.minOf { it.value }, threshold, refs.minOfOrNull { it.value }).min()
         val rawMax = listOfNotNull(points.maxOf { it.value }, threshold, refs.maxOfOrNull { it.value }).max()
@@ -114,7 +94,7 @@ fun LineChart(
 
         for (k in 0 until tickN) {
             val v = minV + span * k / (tickN - 1)
-            drawLine(grid, Offset(left, y(v)), Offset(size.width, y(v)), 1f)
+            drawLine(st.hair, Offset(left, y(v)), Offset(size.width, y(v)), 1f)
             val t = measurer.measure(yText(v), small)
             drawText(t, topLeft = Offset(left - AXIS_GAP.toPx() - t.size.width, y(v) - t.size.height / 2))
         }
@@ -135,25 +115,18 @@ fun LineChart(
             lineTo(left, bottom)
             close()
         }
-        clipRect(left = left, right = left + w * progress.value) {
-            if (neon) {
-                drawPath(area, neonFill(tone, top, bottom))
-                neonStroke(line, tone, 2.dp.toPx())
-            } else {
-                drawPath(area, Brush.verticalGradient(listOf(tone.copy(alpha = AREA_ALPHA), tone.copy(alpha = 0f)), top, bottom))
-                drawPath(line, tone, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-            }
-        }
+        drawPath(area, st.fade(tone, top, bottom))
+        trendLine(st, line, tone)
         threshold?.let {
             drawLine(
-                c.danger, Offset(left, y(it)), Offset(size.width, y(it)), 1.dp.toPx(),
+                st.crit.copy(alpha = THRESHOLD_ALPHA), Offset(left, y(it)), Offset(size.width, y(it)), 1.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
             )
         }
-        val active = touch?.let { (((it - left) / w) * last + 0.5f).toInt().coerceIn(0, last) } ?: pinned
+        val active = read.point(points.size, left, w, pinned)
         refs.forEach { r ->
-            drawLine(r.color, Offset(left, y(r.value)), Offset(size.width, y(r.value)), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
-            val t = measurer.measure("${r.label} ${yText(r.value)}", small.copy(color = r.color))
+            drawLine(st.of(r.color, c.textSecondary), Offset(left, y(r.value)), Offset(size.width, y(r.value)), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+            val t = measurer.measure("${r.label} ${yText(r.value)}", small.copy(color = st.of(r.color, c.textSecondary)))
             drawText(t, topLeft = Offset(size.width - t.size.width, (y(r.value) - t.size.height - 2.dp.toPx()).coerceAtLeast(0f)))
         }
         if (showExtremes && refs.isEmpty() && active == null) {
@@ -164,29 +137,26 @@ fun LineChart(
             val loY = minOf(y(points[lo].value) + 3.dp.toPx(), bottom - loText.size.height)
             label(loText, x(lo) + 8.dp.toPx() + loText.size.width / 2, loY)
         }
-        if (progress.value >= 1f) {
-            val end = Offset(x(last), y(points[last].value))
-            if (neon) neonDot(end, tone, 3.dp.toPx()) else drawCircle(tone, 3.dp.toPx(), end)
-            if (endLabel != null && active == null) {
-                val t = measurer.measure(endLabel, small.copy(color = tone))
-                drawText(t, topLeft = Offset((end.x - t.size.width).coerceAtLeast(left), (end.y - t.size.height - 6.dp.toPx()).coerceAtLeast(0f)))
-            }
+        val end = Offset(x(last), y(points[last].value))
+        trendDot(st, end, dot)
+        if (endLabel != null && active == null) {
+            val t = measurer.measure(endLabel, small.copy(color = dot))
+            drawText(t, topLeft = Offset((end.x - t.size.width).coerceAtLeast(left), (end.y - t.size.height - 6.dp.toPx()).coerceAtLeast(0f)))
         }
 
         active?.let { i ->
             val px = x(i)
             val py = y(points[i].value)
-            drawLine(c.textSecondary.copy(alpha = 0.5f), Offset(px, top), Offset(px, bottom), 1.dp.toPx())
-            drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(left, py), Offset(size.width, py), 1.dp.toPx())
+            drawLine(st.line, Offset(px, top), Offset(px, bottom), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
             drawCircle(c.background, 6.dp.toPx(), Offset(px, py))
-            drawCircle(tone, 4.dp.toPx(), Offset(px, py))
+            drawCircle(if (i == last) dot else st.now, 4.dp.toPx(), Offset(px, py))
             val text = measurer.measure("${points[i].label}  ${yText(points[i].value)}$unit", bubble)
             val pad = 6.dp.toPx()
             val bw = text.size.width + pad * 2
             val bh = text.size.height + pad
             val bx = (px - bw / 2).coerceIn(left, size.width - bw)
             val by = (py - bh - 10.dp.toPx()).let { if (it < 0f) py + 10.dp.toPx() else it }
-            drawRoundRect(tone, Offset(bx, by), Size(bw, bh), CornerRadius(bh / 2))
+            drawRoundRect(st.now, Offset(bx, by), Size(bw, bh), CornerRadius(bh / 2))
             drawText(text, topLeft = Offset(bx + pad, by + pad / 2))
         }
     }
@@ -197,12 +167,11 @@ private fun DrawScope.label(t: androidx.compose.ui.text.TextLayoutResult, cx: Fl
     drawText(t, topLeft = Offset(x, y.coerceIn(0f, size.height - t.size.height)))
 }
 
-/** 迷你折线, 用于数值卡右侧, 不显示坐标。 */
+/** 迷你折线, 用于数值卡右侧, 不显示坐标: 历史灰线, 末端 "现在" 一个主字色点。 */
 @Composable
 fun Sparkline(values: List<Float>, modifier: Modifier = Modifier) {
     if (values.size < 2) return
-    val tone = chartPalette().primary
-    val neon = Aioa.tokens.dark
+    val st = stillInk()
     Canvas(modifier) {
         val mn = values.min()
         val span = (values.max() - mn).takeIf { it > 0f } ?: 1f
@@ -212,7 +181,9 @@ fun Sparkline(values: List<Float>, modifier: Modifier = Modifier) {
             val py = size.height - (v - mn) / span * size.height
             if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
         }
-        if (neon) neonStroke(p, tone, 1.5.dp.toPx()) else drawPath(p, tone, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+        trendLine(st, p, st.trend)
+        if (st.glow) trendDot(st, Offset(size.width, size.height - (values.last() - mn) / span * size.height), st.nowOf(androidx.compose.ui.graphics.Color.Unspecified))
+        else drawCircle(st.now, 2.dp.toPx(), Offset(size.width, size.height - (values.last() - mn) / span * size.height))
     }
 }
 

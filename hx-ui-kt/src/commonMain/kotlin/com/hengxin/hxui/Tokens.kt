@@ -107,6 +107,8 @@ data class Appearance(
     val material: HxMaterial? = null,
     // HX-UI 2.33 基准字号 (px = sp, 钳到 11..18)
     val fontSize: Int = HxType.DEFAULT,
+    // 用户可换的外观 (字体, 线条风格, 线条颜色, 数字卡布局), 设置页用 HxLookSettings 改它
+    val hxLook: HxLook = HxLook(),
 )
 
 /** 系统动态取色给的两色: 主色 (选中, 主按钮, 进度) 与第三色 (名字, 角标)。 */
@@ -210,6 +212,7 @@ fun HxTheme(appearance: Appearance = Appearance(), overrides: HxSkin = HxUiSkin,
     val skin = remember(appearance.seed, overrides) { skinOf(appearance, overrides) }
     val tokens = remember(appearance, skin) { tokensOf(appearance, skin, appearance.seed?.let { skin }) }
     CompositionLocalProvider(
-        LocalSkin provides skin, LocalTokens provides tokens, LocalFonts provides aioaFonts(), LocalChatLook provides appearance.chat, content = content,
+        LocalSkin provides skin, LocalTokens provides tokens, LocalFonts provides aioaFonts(appearance.hxLook.font), LocalHxLook provides appearance.hxLook,
+        LocalChatLook provides appearance.chat, content = content,
     )
 }
