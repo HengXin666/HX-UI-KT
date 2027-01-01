@@ -1,4 +1,4 @@
-// HX-UI: 无对应件; 浮在内容上的那一层: 输入胶囊与底部三岛; 玻璃只给这一层 (模糊 24, 发丝边, 柔投影), 内容是实底
+// HX-UI: 无对应件; 浮在内容上的那一层: 输入胶囊与底部三岛; 玻璃只给这一层 (模糊 24, 发丝边, 柔投影), 内容是实底; 模糊本身在材质文件 Glass.kt (floatGlassFace)
 package com.hengxin.hxui
 
 import androidx.compose.animation.AnimatedContent
@@ -20,13 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
@@ -36,10 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
 
 private const val GLASS_BLUR_PX = 24f
 private const val GLASS_SATURATION = 1.4f
@@ -53,20 +46,7 @@ fun Modifier.floatGlass(shape: Shape): Modifier {
     val c = Aioa.colors
     val shadow = if (k.dark) Shadow(32.dp, c.scrim.copy(alpha = SHADOW_DARK), spread = (-8).dp, offset = DpOffset(0.dp, 12.dp))
     else Shadow(24.dp, c.text.copy(alpha = SHADOW_LIGHT), spread = (-6).dp, offset = DpOffset(0.dp, 8.dp))
-    val backdrop = LocalBackdrop.current
-    val face = if (backdrop == null) {
-        Modifier.clip(shape).background(k.glass.compositeOver(k.bg))
-    } else {
-        val style = remember(k.glass, k.bg) {
-            HazeBlurStyle {
-                blurRadius(cssBlur(GLASS_BLUR_PX))
-                backgroundColor(k.bg)
-                colorEffects(listOf(HazeColorEffect.colorFilter(ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(GLASS_SATURATION) })), HazeColorEffect.tint(k.glass)))
-                fallbackColorEffect(HazeColorEffect.tint(k.glass.compositeOver(k.bg)))
-            }
-        }
-        Modifier.clip(shape).hazeBlur(HazeInput.Sources(backdrop), style)
-    }
+    val face = Modifier.clip(shape).floatGlassFace(LocalBackdrop.current, k.glass, k.bg, GLASS_BLUR_PX, GLASS_SATURATION)
     return dropShadow(shape, shadow).then(face).border(1.dp, k.glassEdge, shape)
 }
 

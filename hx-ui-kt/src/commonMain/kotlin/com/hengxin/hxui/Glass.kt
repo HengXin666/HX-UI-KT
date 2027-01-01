@@ -1,14 +1,23 @@
-// HX-UI: 材质 / 玻璃。旧的 Haze 液态玻璃已并入琉璃 (#281): 玻璃件一律经 Liuli.kt 取材质, 这里只留取样源与按厚度选档。
+// HX-UI: 材质 / 玻璃。旧的 Haze 液态玻璃已并入琉璃 (#281): 玻璃件一律经 Liuli.kt 取材质, 这里只留取样源, 按厚度选档, 和浮动层 (输入胶囊, 底部三岛) 的玻璃面。
 package com.hengxin.hxui
 
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -41,4 +50,23 @@ fun Modifier.glass(state: HazeState, radius: Dp, weight: GlassWeight = GlassWeig
     val glass = liuli(shape, weight.liuli, state)
     if (tint == null) return glass
     return glass.drawBehind { drawOutline(shape.createOutline(size, layoutDirection, this), tint.copy(alpha = Liuli.TINTED)) }
+}
+
+/**
+ * 浮动层 (输入胶囊, 底部三岛, [floatGlass]) 的玻璃面, 调用方先 clip 成自己的形状。
+ * 有取样源 backdrop 时: 模糊下面的内容 blurPx (CSS 像素, 经 [cssBlur]), 垫 bg, 提饱和 saturation, 再铺 tint; 模糊不可用时退成 tint 叠 bg 的实面。
+ * 没有取样源时直接铺 tint 叠 bg 的实面。模糊只在材质文件里 (HX-AIOA tools/check-kit.ts KIT_MATERIAL), 别的件调这里。
+ */
+@Composable
+internal fun Modifier.floatGlassFace(backdrop: HazeState?, tint: Color, bg: Color, blurPx: Float, saturation: Float): Modifier {
+    if (backdrop == null) return background(tint.compositeOver(bg))
+    val style = remember(tint, bg, blurPx, saturation) {
+        HazeBlurStyle {
+            blurRadius(cssBlur(blurPx))
+            backgroundColor(bg)
+            colorEffects(listOf(HazeColorEffect.colorFilter(ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })), HazeColorEffect.tint(tint)))
+            fallbackColorEffect(HazeColorEffect.tint(tint.compositeOver(bg)))
+        }
+    }
+    return hazeBlur(HazeInput.Sources(backdrop), style)
 }

@@ -6,12 +6,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import kotlin.math.abs
 
 // 图表调色板 (#142): 色值全部来自当前主题令牌, 按静的规则只用灰阶与两个语义色 (Still.kt), 按底色把对比度补到 3:1 (WCAG 非文字图形)。不写任何色值。
 
 /** 图形与底色的最低对比度。 */
 const val CHART_MIN_CONTRAST = 3f
+/** 灰阶系列相邻两档至少差的相对亮度: 补对比度会把暗的几档推到同一条线上 (静深色 0.138 / 0.136), 再按序拉开。 */
+const val CHART_MIN_STEP = 0.04f
 private const val FIX_STEP = 0.05f
+private const val SPREAD_STEP = 0.01f
 private const val FIX_MAX = 0.6f
 
 /** 热力格 1..4 级在空格色与主色之间的位置 (0 级是空格)。 */
@@ -77,8 +81,9 @@ fun chartPaletteOf(c: AioaColors, dark: Boolean): ChartPalette {
     // 最不利的底: 浅色取更暗的那层 (卡片底), 深色取更亮的那层
     val bgs = listOf(c.background, c.surface)
     fun fix(x: Color) = ensureContrast(x, bgs, dark)
-    val ramp = Still.RAMP.map { fix(lerp(c.surface, c.text, it)) }
     val primary = fix(c.textSecondary)
+    // 两档暗灰: 先各自补到 3:1, 再从靠底的一档往外按 [CHART_MIN_STEP] 拉开 (离底越远越亮 / 越暗, 单调), 也不贴着历史线灰
+    val ramp = spreadFromBackground(Still.RAMP.take(2).map { fix(lerp(c.surface, c.text, it)) }, c.text, dark, avoid = listOf(primary))
     val strong = fix(c.text)
     val warning = fix(c.warning)
     val danger = fix(c.danger)
@@ -103,6 +108,35 @@ fun contrastOf(a: Color, b: Color): Float {
     val la = a.luminance()
     val lb = b.luminance()
     return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
+
+/**
+ * 灰阶一串 (由远离底色到靠近底色排) 按序拉开: 最后一档 (最靠底) 不动, 往前每一档的相对亮度至少比后一档多 (深色) / 少 (浅色) step,
+ * 也不落在 avoid 里任一色 step 以内 (落进去就越过它); 不够就往 toward (主字色) 一点点混, 已经够开的不动。
+ * 补过对比度的几档都在底线上时, 这样拉开且仍不低于底线。
+ */
+fun spreadFromBackground(ramp: List<Color>, toward: Color, dark: Boolean, avoid: List<Color> = emptyList(), step: Float = CHART_MIN_STEP): List<Color> {
+    if (ramp.size < 2) return ramp
+    val dir = if (dark) 1f else -1f
+    val out = ramp.toMutableList()
+    for (i in ramp.lastIndex - 1 downTo 0) {
+        var need = out[i + 1].luminance() + dir * step
+        fun clear(l: Float) = avoid.none { abs(it.luminance() - l) < step }
+        fun far(l: Float) = (l - need) * dir >= 0f
+        // 目标亮度: 越过挡在中间的 avoid 色
+        while (true) {
+            val hit = avoid.map { it.luminance() }.filter { abs(it - need) < step }.maxByOrNull { it * dir } ?: break
+            need = hit + dir * step
+        }
+        var k = 0f
+        var x = ramp[i]
+        while (!(far(x.luminance()) && clear(x.luminance())) && k < 1f) {
+            k = (k + SPREAD_STEP).coerceAtMost(1f)
+            x = lerp(ramp[i], toward, k)
+        }
+        out[i] = x
+    }
+    return out
 }
 
 /** 对比度不够时往远离底色的方向 (浅色变暗, 深色变亮) 一点点混, 色相不变。 */
