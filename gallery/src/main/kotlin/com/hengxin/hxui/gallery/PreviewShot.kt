@@ -42,6 +42,8 @@ fun main(args: Array<String>) {
         add("permissions" to (listOf(Route.Home, Route.Permissions) to Look.Ink))
         add("permissions-light" to (listOf(Route.Home, Route.Permissions) to Look.Light))
         add("notify" to (listOf(Route.Home, Route.Notify) to Look.Ink))
+        add("chat" to (listOf(Route.Home, Route.Chat) to Look.ChatStill))
+        add("chat-light" to (listOf(Route.Home, Route.Chat) to Look.ChatStillLight))
     }
     val still = buildList {
         for ((look, tag) in listOf(Look.Still to "dark", Look.StillLight to "light")) {
@@ -50,13 +52,15 @@ fun main(args: Array<String>) {
             add("still-settings-$tag" to (listOf(Route.Home, Route.Settings) to look))
         }
     }
-    // HXUI_SHOTS=still 只出名字以它开头的几张 (本地对照时省时间); 不设就全出
-    val only = System.getenv("HXUI_SHOTS").orEmpty()
-    for ((name, spec) in shots) if (name.startsWith(only)) shot(out, name, spec.first, spec.second, W, H, SCALE)
-    for ((name, spec) in still) if (name.startsWith(only)) shot(out, name, spec.first, spec.second, STILL_W, STILL_H, STILL_SCALE)
-    statShots(out, only)
+    // HXUI_SHOTS=still 只出名字以它开头的几张, -PshotOnly=home,chat 只出这几屏 (本地对照时省时间); 都不设就全出
+    val prefix = System.getenv("HXUI_SHOTS").orEmpty()
+    val only = args.getOrNull(1)?.split(',')?.toSet()
+    fun wanted(name: String) = name.startsWith(prefix) && (only == null || name in only)
+    for ((name, spec) in shots) if (wanted(name)) shot(out, name, spec.first, spec.second, W, H, SCALE)
+    for ((name, spec) in still) if (wanted(name)) shot(out, name, spec.first, spec.second, STILL_W, STILL_H, STILL_SCALE)
+    if (only == null) statShots(out, prefix)
     // 同一页按 Geist + 平 再出一张, 看设置切换后整页跟着变
-    if ("still-page-geist-plain".startsWith(only)) shot(out, "still-page-geist-plain", listOf(Route.Home, Route.Components, Route.Category(Group.Still)), Look.Still, STILL_W, STILL_H, STILL_SCALE, HxLook(font = HxFontFace.Geist, chart = ChartStyle.Plain))
+    if (wanted("still-page-geist-plain")) shot(out, "still-page-geist-plain", listOf(Route.Home, Route.Components, Route.Category(Group.Still)), Look.Still, STILL_W, STILL_H, STILL_SCALE, HxLook(font = HxFontFace.Geist, chart = ChartStyle.Plain))
     println("截图输出到 ${out.path}")
 }
 

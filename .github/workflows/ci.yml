@@ -36,11 +36,11 @@ jobs:
         run: ./gradlew :hx-ui-kt:assemble :hx-ui-kt:publishAllPublicationsToPagesRepository --no-daemon --stacktrace
       - name: seed 推导与 HX-UI 逐位一致
         run: ./gradlew :hx-ui-kt:desktopTest --tests com.hengxin.hxui.SeedTest --no-daemon
-      # 运行机默认没有中文字体, 不装的话截图里的中文全是空白
+      # 运行机默认没有中文字体, 不装的话截图里的中文全是空白 (聊天截图与新稿对比也靠它出简体字形)
       - name: 中文字体
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - name: 画廊截图
-        run: ./gradlew :gallery:screenshots :gallery:previewShots --no-daemon
+        run: ./gradlew :gallery:screenshots :gallery:previewShots :gallery:chatShots --no-daemon
       - name: 安卓预览端安装包
         run: ./gradlew :preview:assembleRelease --no-daemon
       - name: 空白工程从本地目录解析
@@ -53,6 +53,10 @@ jobs:
         with:
           name: preview-shots
           path: gallery/build/preview-shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-shots
+          path: gallery/build/chat-shots
       - uses: actions/upload-artifact@v4
         with:
           name: hx-ui-kt-preview-apk

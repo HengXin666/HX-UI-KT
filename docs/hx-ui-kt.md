@@ -218,3 +218,28 @@ intent.hxNotifyRoute()                            // 启动页 (singleTop) 取�
 1. 令牌: `HxKt.kt` (中性阶与品牌两档) 接进 `tokensOf`, `Appearance.kt` 选皮; 琉璃件没有壁纸时按档铺实色并描发丝边 (`liuliSolid`), 品牌微光改由 `AioaColors.glow` 控制 (HX-UI-KT 为 0)。
 2. 定稿截图: `HxKtShotTest` 出首页, 新建, 切换项目, 群聊, 信息, 我 六屏 x 两档品牌色。
 3. 主人定稿后: App 默认皮换成 HX-UI-KT, 壁纸改为可选; 核心件 (KitRow, HxButton, Sheet, 岛, 输入卡, 消息气泡) 按第 6, 7 节补齐圆角与动效, 每件画廊 + 截图; 再合入。
+
+## 11. 聊天与 Agent 协作件: 静 (#18)
+
+主人看了新稿 "静" 的聊天与协作屏说 "这个看着舒服多了。我希望你真实实现的时候, 能跟这个水平至少完全一致", 要先在库里做成通用件, App 以后再换。件在 `MessageInk.kt` `MessageRows.kt` `StepTrace.kt` `ConversationRows.kt` `Evidence.kt` `Dialogue.kt` `DecisionCards.kt` `FloatBar.kt` `RiseSheet.kt`, 数据进, 画出来, 每个外面包一个具名切点 (`ui.message.*`), 不写任何业务词。
+
+颜色只从令牌派生 (`messageInk()`), 不加令牌: 页底 `background`, 面 `surface`, 次面 `surfaceAlt`, 填充 `border`, 三档字 `text` / `textSecondary` / `textTertiary`, 发丝 `hairline`, 标记色 `accent` (正在做, 需要你, 当前条), 失败 `danger`, 玻璃由次面与填充混出。配色用 7.2 的静皮肤 `HxStillSkin`: 它的主按钮是主字色, 边框是发丝线, 所以聊天页 (预览端 `ChatBoardSkin`) 在它上面只把 `accent` 换成朱色 `StillTone.crit`, `border` 换成 `StillTone.fill`, 不另起色值; 换皮不改件。
+
+字体跟 7.3 的 `HxLook.font` 走: 件里的西文与数字都经 `LocalFonts` 取字 (`messageInk` 的字样, 输入框), 设置里换 Geist 聊天屏跟着换, 中文仍落系统字体; 默认 Inter, 所以新稿对照的各屏不变。线条风格与线条颜色不影响聊天件 (它们不画走势)。预览端聊天页只换皮, `HxLook` 取设置页的。
+
+| 件 | 画法 |
+| --- | --- |
+| `HxAnswer` `HxAnswerText` `HxMine` `HxPeer` | 回答无气泡纯排版 15.5 / 1.62; 自己的消息次面胶囊圆角 18 靠右; 他人气泡; 名字小灰字在上, 头像 32 |
+| `HxTrace` `HxLiveStep` | 收起一行 "N 步，用时 X 秒 ›"; 展开细竖线时间线 (勾 / 转圈 / 叉 + 名称 + 灰摘要 + 用时), 不用彩色徽章; 正在做: 标记色细转圈 + 文字微光 + "第 n 步，共 m 步" |
+| `HxHandoff` | 消息流里一行可点胶囊, 点开从这一行升起成弹层 |
+| `HxContextBar` | 页头下 40 高的置顶条, 点开从这条长成详情页 |
+| `HxResultList` | 圆角面里 (或分节里) 40 高的行: 类型小标 + 粗标题 + 右侧状态, 运行中带转圈 |
+| `HxChecklist` `HxStages` `HxOwnerRow` `HxQuote` `HxSection` | 验收 (实心勾 / 淡底叉 / 虚线圈 + 灰证据), 阶段细条, 负责人行, 引用块, 分节 |
+| `HxDialogue` `HxBrief` | 类型化对话时间线 (类型小标由调用方给), 当前条标记色点带光圈; "要做" 包裹块 |
+| `HxDecisionCard` `HxWorkerList` `HxPill` | 需要你的卡 (第一个按钮主字色实心, 其余次面); 在干活列表 (3dp 灰进度) |
+| `HxComposer` `HxIslandDock` | 浮动输入胶囊与底部三岛; 玻璃只在这一层 (模糊 24, 发丝边, 柔投影) |
+| `HxRiseSheet` `HxRisePage` | 顶 36 圆角的弹层 / 整页, 给 `HxRiseAnchor` 时从触发它的行或岛容器变换长出来, 遮罩淡入 |
+
+动效: 打开不等数据, 弹层与详情页第一帧就从锚点开始长 (page 弹簧, 内容在容器长到 20% 到 70% 时淡入); 步骤行展开是高度 + 淡入, 正在做到做完交叉淡入; 状态变了才动 (标记色, 进度条), 空闲不动画, 转圈与微光只在有事在做时出现; 减弱动画时弹层与详情页只淡入, 微光停在静帧。可点的行都有按压缩放, 小件的触控区由 Compose 自动扩到 48dp。
+
+截图: `./gradlew -PdesktopOnly=true :gallery:chatShots` 按新稿同一台手机 (390x844dp, 2x) 出 7 屏 x 深浅, 外加两屏的库默认皮, 一张 Geist 字体的群聊屏 (`room-geist-dark`) 与两条动效帧; CI 的 `chat-shots` 产物。截图里中文按简体字形 (`gallery/fontconfig/fonts.conf`, CI 先装 `fonts-noto-cjk`); 桌面 Skia 落到中文回退字体时多行字每行多约 1dp, `MESSAGE_LINE_FIX_SP` 只在桌面减掉。

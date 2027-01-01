@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hengxin.hxui.*
 
-/** 预览端能切的外观: HX-UI-KT 两档品牌色 (规范只做深色), HX-UI 本身的暗与亮, HX-UI 2.33 的 seed 皮肤 (默认 seed), 静皮肤的暗与亮。 */
+/** 预览端能切的外观: HX-UI-KT 两档品牌色 (规范只做深色), HX-UI 本身的暗与亮, HX-UI 2.33 的 seed 皮肤 (默认 seed), 静皮肤的暗与亮, 再加聊天页用的静 (在静皮肤上把标记色换成朱色)。 */
 enum class Look(val label: String, val appearance: Appearance, val skin: HxSkin = HxUiSkin) {
     Ink("Ink", Appearance(dark = true, kt = HxKtSkin.Ink)),
     Indigo("Indigo", Appearance(dark = true, kt = HxKtSkin.Indigo)),
@@ -30,6 +30,8 @@ enum class Look(val label: String, val appearance: Appearance, val skin: HxSkin 
     Seed("Seed", Appearance(dark = true, seed = HxSeedTheme.Default)),
     Still("静 暗", Appearance(dark = true), HxStillSkin),
     StillLight("静 亮", Appearance(dark = false), HxStillSkin),
+    ChatStill("聊天 静", Appearance(dark = true), ChatBoardSkin),
+    ChatStillLight("聊天 静 亮", Appearance(dark = false), ChatBoardSkin),
 }
 
 /** 一屏界面。深度决定 KitPages 推入还是返回。 */
@@ -44,6 +46,8 @@ sealed class Route(override val depth: Int) : KitDepth {
     data object Notify : Route(1)
     data object Settings : Route(1)
     data class Board(val board: StillBoard) : Route(3)
+    data object Chat : Route(1)
+    data class ChatScene(val scene: Scene) : Route(2)
 }
 
 /** 导航栈与外观开关; 安卓壳把系统返回接到 [pop]。 */
@@ -55,6 +59,8 @@ class PreviewState(start: List<Route> = listOf(Route.Home), look: Look = Look.In
 
     /** 用户外观 (字体, 线条风格, 线条颜色, 数字卡布局), 设置页改它, 整个预览端跟着换。 */
     var hxLook by mutableStateOf(hxLook)
+    /** 聊天与协作页自己的外观: 默认新稿 静, null 跟随首页外观。 */
+    var chatLook by mutableStateOf<Look?>(Look.ChatStill)
     val top: Route get() = stack.last()
     val canPop: Boolean get() = stack.size > 1
     fun push(r: Route) { stack = stack + r }
@@ -87,6 +93,8 @@ fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
                         Route.Notify -> NotifyPage(state)
                         Route.Settings -> LookSettingsPage(state)
                         is Route.Board -> StillBoardPage(route.board, state::pop)
+                        Route.Chat -> ChatLook(state) { ChatPage(state) }
+                        is Route.ChatScene -> ChatLook(state) { ChatScenePage(route.scene, state::pop) }
                     }
                 }
                 KitToastHost()
@@ -110,7 +118,7 @@ private fun HomePage(state: PreviewState) {
         )
         Column(Modifier.hxAppear(2)) {
             SectionTitle("外观", top = 0.dp)
-            Tabs(Look.entries.map { TabItem(it.name, it.label) }, state.look.name, { id -> state.look = Look.valueOf(id) }, Modifier.fillMaxWidth())
+            Tabs(Look.entries.filter { it.skin == HxUiSkin }.map { TabItem(it.name, it.label) }, state.look.name, { id -> state.look = Look.valueOf(id) }, Modifier.fillMaxWidth())
             KitRowGroup(Modifier.padding(top = 12.dp)) {
                 KitRow("减弱动态效果", sub = "打开后所有动效直接落到终态", end = { FlatSwitch(state.still, onChange = { state.still = it }) }, onClick = { state.still = !state.still })
             }
@@ -124,6 +132,7 @@ private fun HomePage(state: PreviewState) {
                 Entry("shield-check", "权限", "申请, 状态, 被拒引导, 跳设置", "${HxPermission.entries.size} 项") { state.push(Route.Permissions) }
                 Entry("bell", "通知", "渠道, 五种样式, 分组, 跳转, 权限引导", null) { state.push(Route.Notify) }
                 Entry("sliders-horizontal", "外观设置", "字体, 线条风格, 线条颜色, 数字卡布局", state.hxLook.font.label) { state.push(Route.Settings) }
+                Entry("messages-square", "聊天与协作", "回答排法, 步骤行, 交接, 证据链, 决策卡, 升起弹层", "${Scene.entries.size} 屏") { state.push(Route.Chat) }
                 Entry("file-text", "关于", "引用方式与版本", null) { state.push(Route.About) }
             }
         }
