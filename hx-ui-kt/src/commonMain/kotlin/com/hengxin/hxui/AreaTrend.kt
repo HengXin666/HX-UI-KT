@@ -50,7 +50,7 @@ fun AreaTrend(
     val tm = rememberTextMeasurer()
     val (read, touch) = rememberChartRead(labels)
     val small = TextStyle(color = c.textTertiary, fontSize = LABEL_SP.sp, fontFeatureSettings = "tnum")
-    val tones = series.mapIndexed { i, s -> if (i == 0) st.of(s.color) else st.part(i - 1, s.color) }
+    val tones = series.mapIndexed { i, s -> if (i == 0) st.trendOf(s.color) else st.part(i - 1, s.color) }
     Canvas(modifier.fillMaxWidth().height(height).then(touch)) {
         val widest = (0..Y_TICKS).maxOf { tm.measure(fmt(top * it / Y_TICKS), small).size.width }
         val left = widest + AXIS_GAP.toPx()
@@ -80,13 +80,13 @@ fun AreaTrend(
                     val line = Path().apply { run.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
                     val area = Path().apply { addPath(line); lineTo(run.last().x, bottom); lineTo(run.first().x, bottom); close() }
                     drawPath(area, st.fade(tone, t0, bottom))
-                    drawPath(line, tone, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    if (si == 0) trendLine(st, line, tone) else drawPath(line, tone, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
                 run = mutableListOf()
             }
             s.values.forEachIndexed { i, v -> if (v == null || !v.isFinite()) flush() else run += Offset(x(i), y(v)) }
             flush()
-            s.values.indexOfLast { it != null && it.isFinite() }.takeIf { it >= 0 }?.let { i -> nowDot(Offset(x(i), y(s.values[i]!!)), if (si == 0) st.nowOf(s.color) else tone) }
+            s.values.indexOfLast { it != null && it.isFinite() }.takeIf { it >= 0 }?.let { i -> Offset(x(i), y(s.values[i]!!)).let { at -> if (si == 0) trendDot(st, at, st.nowOf(s.color)) else nowDot(at, tone) } }
         }
         val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
         refs.filter { it.value <= top }.forEachIndexed { i, r ->

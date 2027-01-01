@@ -82,7 +82,9 @@ fun ComboChart(
     val pal = chartPalette()
     val st = stillInk()
     val dot = markerColor?.let(st::nowOf) ?: st.now
-    val tint = series.mapIndexed { i, s -> s to st.part(i, s.color) }.toMap()
+    // 第一条线 (或面) 是主走势: 按线条风格画 (荧光时是线色), 其余按灰阶
+    val lead = series.firstOrNull { it.kind != ComboKind.BAR }
+    val tint = series.mapIndexed { i, s -> s to if (s === lead) st.trendOf(s.color) else st.part(i, s.color) }.toMap()
     val measurer = rememberTextMeasurer()
     val (read, rtouch) = rememberChartRead(n)
     val small = TextStyle(color = pal.axis, fontSize = 10.sp)
@@ -149,6 +151,7 @@ fun ComboChart(
                     drawPath(fill, st.fade(tint.getValue(s), top, bottom))
                 }
                 if (pts.size == 1) drawCircle(tint.getValue(s), 2.5.dp.toPx(), pts[0])
+                else if (s === lead && !s.dashed) trendLine(st, path, tint.getValue(s), 2.dp.toPx())
                 else drawPath(path, tint.getValue(s), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (s.dashed) dash else null))
             }
         }

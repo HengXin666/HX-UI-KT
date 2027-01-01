@@ -44,6 +44,8 @@ Aioa.tokens.shell.level.sheetGap; Aioa.tokens.type.sm          // 材质数值�
 
 图表与用量件按一套画法出图: 历史中性灰, 只有 "现在" 是主字色, 警告 / 严重色只在过线时出现; 条是连续细条, 线与柱都能按住读数, 不描线不荧光。颜色只经 `stillInk()` 取, 传进件的颜色只认警告与严重色, 其余按灰阶画。规则见 `docs/hx-ui-kt.md` 7.1。
 
+外观里用户能换的几项收在 `HxLook`: 字体 (Inter / Geist), 线条风格 (荧光 / 平, 默认荧光), 线条颜色 (默认青 #4FE0C0), 走势数字卡布局 (A 数字在上 / B 走势作底)。`Appearance(hxLook = ...)` 下发, App 的设置页直接放 `HxLookSettings(look, onChange)`, 存取用 `look.encode()` / `HxLook.decode()`。见 `docs/hx-ui-kt.md` 7.3。
+
 ```kotlin
 Meter(0.86f)                                       // 过 80% 自动警告色, 过 90% 严重色
 TickMeter(listOf(TickPart(.82f, c.text, "2xx"), TickPart(.02f, c.danger, "5xx")))   // 只有 5xx 着色
@@ -59,7 +61,7 @@ HxTheme(Appearance(dark = true), HxStillSkin) {
 }
 ```
 
-0.6.0 删了的参数: `Meter` / `UsageBar` 的 `segments`, `TickMeter` 的 `ticks` / `gap`, `RankBars` 的 `ticks`, 各图表的 `delayMs`, `HeatCells` / `HeatScale` / `Heatmap` 的颜色, `RadialBars` 的 `from` / `to`, `StackBars` 的 `lineColor`; `Neon.kt` 整个删掉。
+0.6.0 删了的参数: `Meter` / `UsageBar` 的 `segments`, `TickMeter` 的 `ticks` / `gap`, `RankBars` 的 `ticks`, 各图表的 `delayMs`, `HeatCells` / `HeatScale` / `Heatmap` 的颜色, `RadialBars` 的 `from` / `to`, `StackBars` 的 `lineColor`; `Neon.kt` 删掉, 荧光改为 `Glow.kt` 的可选线条风格 (`ChartStyle.Glow`)。
 
 ### 动图头像 (0.4.0 起)
 

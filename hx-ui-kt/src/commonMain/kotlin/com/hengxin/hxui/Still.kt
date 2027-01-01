@@ -49,6 +49,12 @@ class StillInk(
     private val ramp: List<Color>,
     private val warns: Set<Color>,
     private val crits: Set<Color>,
+    /** 走势线的颜色: 荧光时是 [HxLook.tint] (对底补够对比度), 平时同 [line]。 */
+    val trend: Color = line,
+    /** 线条风格是荧光 ([ChartStyle.Glow])。 */
+    val glow: Boolean = false,
+    /** 深色底; 浅色底上光晕减弱, 不加白芯。 */
+    val dark: Boolean = true,
 ) {
     fun isWarn(c: Color): Boolean = c in warns
     fun isCrit(c: Color): Boolean = c in crits
@@ -61,8 +67,11 @@ class StillInk(
         else -> fallback
     }
 
-    /** "现在" 的颜色: 给了语义色用它, 否则主字色。 */
-    fun nowOf(c: Color): Color = of(c, now)
+    /** "现在" 的颜色: 给了语义色用它, 否则主字色 (荧光时是线色)。 */
+    fun nowOf(c: Color): Color = of(c, if (glow) trend else now)
+
+    /** 走势线的颜色: 给了语义色用它, 否则 [trend]。 */
+    fun trendOf(c: Color): Color = of(c, trend)
 
     /** 堆叠段与多系列的第 i 个: 语义色原样, 其余按灰阶由亮到暗。 */
     fun part(i: Int, c: Color = Color.Unspecified): Color = of(c, ramp[((i % ramp.size) + ramp.size) % ramp.size])
@@ -74,9 +83,19 @@ class StillInk(
         else -> line
     }
 
-    /** 线下的渐隐面: 灰线下面用主字色 (新稿 #gfade 是主字色 14%), 语义色线下面用它自己。 */
-    fun fade(c: Color, top: Float, bottom: Float): Brush =
-        Brush.verticalGradient(listOf((if (c == line || c in ramp) now else c).copy(alpha = Still.FADE), Color.Transparent), startY = top, endY = bottom)
+    /**
+     * 线下的渐隐面: 灰线下面用主字色 (新稿 #gfade 是主字色 14%), 语义色线下面用它自己;
+     * 荧光时贴线 28%, 60% 处 6%, 到底 0 (展板 v6), 浅色底减弱。
+     */
+    fun fade(c: Color, top: Float, bottom: Float): Brush {
+        val base = if (c == line || c in ramp) now else c
+        if (!glow || base == now && trend != now) return Brush.verticalGradient(listOf(base.copy(alpha = Still.FADE), Color.Transparent), startY = top, endY = bottom)
+        val k = if (dark) 1f else ChartGlow.LIGHT
+        return Brush.verticalGradient(
+            0f to base.copy(alpha = ChartGlow.FILL_TOP * k), ChartGlow.FILL_MID_AT to base.copy(alpha = ChartGlow.FILL_MID * k), 1f to Color.Transparent,
+            startY = top, endY = bottom,
+        )
+    }
 }
 
 private fun Color.isUnspecified(): Boolean = this == Color.Unspecified
@@ -89,7 +108,8 @@ fun stillInk(): StillInk {
     val pal = chartPalette()
     val dark = Aioa.tokens.dark
     val glass = LocalLiuli.current
-    return remember(c, ink, pal, dark, glass) {
+    val look = LocalHxLook.current
+    return remember(c, ink, pal, dark, glass, look.chart, look.tint) {
         val base = c.surface
         fun gray(k: Float) = ink.fix(lerp(base, c.text, k))
         val warn = ink.fix(c.warning)
@@ -100,6 +120,13 @@ fun stillInk(): StillInk {
             warn = warn, crit = crit, ramp = Still.RAMP.map(::gray),
             warns = setOf(c.warning, warn, pal.warning, ink.text(c.warning)),
             crits = setOf(c.danger, crit, pal.danger, ink.text(c.danger)),
+            trend = when {
+                look.chart == ChartStyle.Plain -> ink.fix(c.textSecondary)
+                look.tint == Color.Unspecified -> ink.text(c.text)
+                else -> ensureContrast(ink.fix(look.tint), listOf(c.background, c.surface), dark)
+            },
+            glow = look.chart == ChartStyle.Glow,
+            dark = dark,
         )
     }
 }

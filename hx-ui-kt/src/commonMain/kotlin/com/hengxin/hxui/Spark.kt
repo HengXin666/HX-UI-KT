@@ -82,14 +82,14 @@ fun MiniSpark(
             }
         }
         val line = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
-        if (!plain) drawPath(Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(0f, size.height); close() }, st.fade(st.now, top, size.height))
-        drawPath(line, st.line, style = Stroke(1.5f.dp.toPx(), cap = StrokeCap.Round))
+        if (!plain) drawPath(Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(0f, size.height); close() }, st.fade(st.trend, top, size.height))
+        trendLine(st, line, st.trend)
         if (tip != null) {
             drawCircle(c.background, 2.dp.toPx(), pts.first())
             drawCircle(st.line, 2.dp.toPx(), pts.first(), style = Stroke(1.25f.dp.toPx()))
         }
         lowAt?.takeIf { it in values.indices && it != values.lastIndex }?.let { drawCircle(st.line, 2.75f.dp.toPx(), pts[it], style = Stroke(1.25f.dp.toPx())) }
-        nowDot(pts.last(), dot)
+        trendDot(st, pts.last(), dot)
         val active = read.point(values.size, 0f, size.width, pinned)
         if (tip != null && active != null) chartTip(tm, pts[active], tip(active), if (active == values.lastIndex) dot else st.line, st.now, c.background, top)
     }

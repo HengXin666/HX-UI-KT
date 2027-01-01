@@ -124,9 +124,9 @@ fun AreaChart(values: List<Float>, color: Color = Color.Unspecified, modifier: M
             it.lineTo(0f, size.height)
             it.close()
         }
-        drawPath(fill, st.fade(st.now, top, size.height))
-        drawPath(stroke, st.line, style = Stroke(1.5f.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        nowDot(pts.last(), dot)
+        drawPath(fill, st.fade(st.trend, top, size.height))
+        trendLine(st, stroke, st.trend)
+        trendDot(st, pts.last(), dot)
         read.point(values.size, 0f, right)?.let { i -> chartTip(tm, pts[i], tip?.invoke(i) ?: fmt(values[i]), if (i == values.lastIndex) dot else st.line, st.now, c.background, top) }
     }
 }

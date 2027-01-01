@@ -158,8 +158,8 @@ fun TrendChart(
             }
         }
         val stroke = 1.5f.dp.toPx()
-        drawPath(Path().apply { addPath(line); lineTo(pts.last().x, h); lineTo(0f, h); close() }, st.fade(st.now, t0, h))
-        drawPath(line, st.line, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawPath(Path().apply { addPath(line); lineTo(pts.last().x, h); lineTo(0f, h); close() }, st.fade(st.trend, t0, h))
+        trendLine(st, line, st.trend)
         if (now < 1f) drawLine(st.hair, Offset(nowX, t0), Offset(nowX, h), 1f)
         val cur = pts.last()
         if (plan.isNotEmpty()) {
@@ -171,7 +171,7 @@ fun TrendChart(
             drawPath(f, dot, style = Stroke(stroke, pathEffect = DASH))
         }
         target?.let { drawCircle(st.now, 3.5f.dp.toPx(), Offset(w, y(it)), style = Stroke(stroke)) }
-        nowDot(cur, dot)
+        trendDot(st, cur, dot)
         val marks = buildList {
             add(Triple(y(past.last()), fmt(past.last()) + unit, k.strong))
             add(Triple(y(top), fmt(top) + unit, k.text))
@@ -229,6 +229,7 @@ fun FocusBars(
             val col = if (i == current) lit else if (i == focus) st.line else st.hist
             val x = i * slot + (slot - bw) / 2
             val bh = (h - vy).coerceAtLeast(1f)
+            if (i == current) trendGlow(st, Offset(x, vy), Size(bw, bh), col, CornerRadius(r))
             if (axis) drawRoundRect(col, Offset(x, vy), Size(bw, bh), CornerRadius(r))
             else drawPath(Path().apply { addRoundRect(RoundRect(Rect(x, vy, x + bw, h), topLeft = CornerRadius(r), topRight = CornerRadius(r))) }, col)
             labels.getOrNull(i)?.takeIf { it.isNotEmpty() }?.let { s ->

@@ -70,8 +70,8 @@ fun LineChart(
     // 静: 线是历史线灰; 给了 color 时只认警告 / 严重色与调色板的灰阶系列 (多系列同图), 别的颜色按灰画
     val pal = chartPalette()
     val st = stillInk()
-    val tone = color?.let { st.of(it, it.takeIf { s -> s in pal.series } ?: st.line) } ?: st.line
-    val dot = color?.let(st::nowOf) ?: st.now
+    val tone = color?.let { st.of(it, it.takeIf { s -> s in pal.series } ?: st.trend) } ?: st.trend
+    val dot = st.nowOf(color ?: androidx.compose.ui.graphics.Color.Unspecified)
     val measurer = rememberTextMeasurer()
     val (read, touch) = rememberChartRead(points)
     val small = TextStyle(color = c.textSecondary, fontSize = 10.sp)
@@ -116,7 +116,7 @@ fun LineChart(
             close()
         }
         drawPath(area, st.fade(tone, top, bottom))
-        drawPath(line, tone, style = Stroke(1.5f.dp.toPx(), cap = StrokeCap.Round))
+        trendLine(st, line, tone)
         threshold?.let {
             drawLine(
                 st.crit.copy(alpha = THRESHOLD_ALPHA), Offset(left, y(it)), Offset(size.width, y(it)), 1.dp.toPx(),
@@ -138,7 +138,7 @@ fun LineChart(
             label(loText, x(lo) + 8.dp.toPx() + loText.size.width / 2, loY)
         }
         val end = Offset(x(last), y(points[last].value))
-        nowDot(end, dot)
+        trendDot(st, end, dot)
         if (endLabel != null && active == null) {
             val t = measurer.measure(endLabel, small.copy(color = dot))
             drawText(t, topLeft = Offset((end.x - t.size.width).coerceAtLeast(left), (end.y - t.size.height - 6.dp.toPx()).coerceAtLeast(0f)))
@@ -181,8 +181,9 @@ fun Sparkline(values: List<Float>, modifier: Modifier = Modifier) {
             val py = size.height - (v - mn) / span * size.height
             if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
         }
-        drawPath(p, st.line, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
-        drawCircle(st.now, 2.dp.toPx(), Offset(size.width, size.height - (values.last() - mn) / span * size.height))
+        trendLine(st, p, st.trend)
+        if (st.glow) trendDot(st, Offset(size.width, size.height - (values.last() - mn) / span * size.height), st.nowOf(androidx.compose.ui.graphics.Color.Unspecified))
+        else drawCircle(st.now, 2.dp.toPx(), Offset(size.width, size.height - (values.last() - mn) / span * size.height))
     }
 }
 

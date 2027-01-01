@@ -104,7 +104,7 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 - 线: 历史灰线 + 极淡渐隐面 (主字色 14%), 末端一个主字色点; 柱: 历史深灰, 只有当前那根是主字色; 状态格正常是灰, 只有降级 / 宕机着色; 热力格是空格到主字色的灰阶。
 - 数字: `BigNumber` 中等字重, 字距收紧, 小灰单位; 层级靠 "大数字 → 一句人话 → 细节", 不靠颜色。
 - 交互: 折线与柱图都能按住或横拖读数 (`ChartRead.kt`, 竖着滑让给外层滚动, 点一下照常进下一层)。
-- 动效: 首帧直接画出, 不描线, 不呼吸, 不荧光; 数值变化走 `HxMotion` (占用条与环 `smooth`, 数字 180ms 滚过去)。
+- 动效: 首帧直接画出, 不描线, 不呼吸; 荧光线回来了但做成可选的线条风格 (7.3); 数值变化走 `HxMotion` (占用条与环 `smooth`, 数字 180ms 滚过去)。
 
 ### 7.2 静皮肤与版式件
 
@@ -125,6 +125,24 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 | `AreaTrend` | 走势 | 多系列, 空值断开, 参考线虚线, 按住读每个系列 |
 
 预览端 "组件 → 数据 · 静" 里有每个件和照展板拼的三屏 (需要你 · 数据, 主机详情, CF 额度); `:gallery:previewShots` 按 390x844dp 出 `still-{bell,host,cf,page}-{dark,light}.png`, 可与展板裁图并排。
+
+### 7.3 外观设置: 字体, 线条风格, 线条颜色, 数字卡布局 (#16)
+
+主人 2027-01-01: 讨厌 "大数字在左, 右边一根细灰线" 的数字卡; v6 展板的 A / B 都要; 要回原来的荧光线; 字体, 线条这些都要能在设置里换。所以这几项不写死在件里, 收成一个 `HxLook` (`HxLook.kt`):
+
+| 项 | 取值 | 默认 | 作用 |
+| --- | --- | --- | --- |
+| `font` | `HxFontFace.Inter` / `Geist` | Inter | 西文与数字 (中文跟系统); Geist 为 SIL OFL 1.1, 许可在 `files/GEIST-OFL.txt` |
+| `chart` | `ChartStyle.Glow` / `Plain` | Glow | 折线, 面积, 火花线, 组合图主线, 亮柱 (`Glow.kt`) |
+| `tint` | `HxTint.Teal` (#4FE0C0) / Sky / Violet / Rose / Lime / Ink, 或任意色 | Teal | 荧光时的线色; 警告 / 严重色照旧只在过线时出现 |
+| `stat` | `StatLayout.Stacked` (A) / `Backdrop` (B) | A | `StatTrendCard` 的布局 |
+
+- 下发: `HxTheme(Appearance(..., hxLook = look))` 提供 `LocalHxLook` 与对应字体; 局部换用 `HxLookScope(look) { }`。`stillInk()` 按它给出 `trend` (线色) / `glow` / `dark`, 图表只经 `trendLine` / `trendDot` / `trendGlow` / `st.fade` 画, 所以换一项整屏跟着变。
+- 存取: `look.encode()` 得一行字符串 (如 `font=Geist;chart=Glow;tint=FF4FE0C0;stat=Stacked`), `HxLook.decode(s)` 读回, 认不得的项取默认。
+- 设置页: App 的 "设置" 直接放 `HxLookSettings(look, onChange)`: 字体 / 线条风格 / 线条颜色 / 数字卡布局 四行, 底下一张按当前选择画的走势卡预览。预览端首页 "外观设置" 就是这一段, 改了整个预览端实时换。
+- 荧光 (原 `Neon.kt` 改良, 照 v6 gen.py): 线宽 2dp; 外晕 5 倍宽 12% 高斯模糊 6dp, 内晕 2.2 倍宽 30% 模糊 2dp, 本色线, 0.45 倍宽白芯 50%; 现在点 12dp 14% + 6.5dp 35% + 3.2dp 白; 线下面 28% → 6% (60% 处) → 0; 现在那根柱身后一圈同色模糊光。模糊走 `Paint.blur` (安卓 `BlurMaskFilter`, API 28 起硬件加速生效; 桌面 Skia `MaskFilter`)。浅色底上光晕 ×0.7, 不加白芯, 线色自动补到 3:1 对比度。平 = 7.1 的灰阶画法。
+- `StatTrendCard` (`StatTrend.kt`): A = 标签 13 / 大数字 52 (中等字重, 字距 -1.5) / 单位 20 / 一句话 13 在左上, 峰值 / 均值在右上, 走势 118dp 高贴卡边铺满 (线在 12..104), 底下时间轴 11; B = 卡高 220, 走势当整张卡的底 (线在 92..204), 数字压在左上, 右上范围胶囊。按住或横拖读数: 竖线与点跟手, 大数字换成那一刻的值 (逐位滚动), 说明换成那一刻。主机详情用它替掉原来的大数字 + 细灰线。
+- 出图: `:gallery:previewShots` 另出 `stat-{a,b}-{glow,plain}-{dark,light}.png`, `stat-a-{inter,geist}-dark.png`, `stat-a-read-dark.png`, `stat-b-read-light.png` (390 宽 2x, 与 v6 展板手机框同尺寸), 以及 `still-settings-{dark,light}.png`, `still-page-geist-plain.png`。
 
 ## 8. 权限 (#7)
 
