@@ -44,6 +44,7 @@ sealed class Route(override val depth: Int) : KitDepth {
     data object Permissions : Route(1)
     data object About : Route(1)
     data object Notify : Route(1)
+    data object StatAxis : Route(1)
     data object Settings : Route(1)
     data class Board(val board: StillBoard) : Route(3)
     data object Chat : Route(1)
@@ -91,6 +92,7 @@ fun PreviewApp(state: PreviewState = remember { PreviewState() }) {
                         Route.Permissions -> PermissionsPage(state::pop)
                         Route.About -> AboutPage(state::pop)
                         Route.Notify -> NotifyPage(state)
+                        Route.StatAxis -> StatAxisPage()
                         Route.Settings -> LookSettingsPage(state)
                         is Route.Board -> StillBoardPage(route.board, state::pop)
                         Route.Chat -> ChatLook(state) { ChatPage(state) }
