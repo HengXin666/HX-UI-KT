@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.luminance
 import kotlin.math.abs
 
 // 图表调色板 (#142): 色值全部来自当前主题令牌, 按静的规则只用灰阶与两个语义色 (Still.kt), 按底色把对比度补到 3:1 (WCAG 非文字图形)。不写任何色值。
+// 例外是 hues: 多系列要按图例认颜色时用的分类色, 取 HX-UI 2.33 分类色板 (HxSeedTokens.CHART_PALETTE) 降彩度, 只给图表系列, 不给界面件。
 
 /** 图形与底色的最低对比度。 */
 const val CHART_MIN_CONTRAST = 3f
@@ -17,6 +18,8 @@ const val CHART_MIN_STEP = 0.04f
 private const val FIX_STEP = 0.05f
 private const val SPREAD_STEP = 0.01f
 private const val FIX_MAX = 0.6f
+/** 分类色 [ChartPalette.hues] 的彩度取 HX-UI 分类色板的这个比例: 静的灰阶页面上仍认得出色相, 又不抢朱色的注意力。 */
+const val CHART_HUE_MUTE = 0.7
 
 /** 热力格 1..4 级在空格色与主色之间的位置 (0 级是空格)。 */
 private val HEAT_STOPS = floatArrayOf(0.34f, 0.56f, 0.78f, 1f)
@@ -24,7 +27,8 @@ private val HEAT_STOPS = floatArrayOf(0.34f, 0.56f, 0.78f, 1f)
 /**
  * 一套图表色, 浅色深色各算一份。
  * primary 主系列; accent 第二系列; success / warning / danger 语义; neutral 次要 / 其他;
- * series 多系列按序取, 相邻两色色相拉开; heat 热力格单色阶 (0 = 空格, 1..4 = 主色由浅到深)。
+ * series 多系列按序取 (静: 灰阶, 靠亮度拉开); heat 热力格单色阶 (0 = 空格, 1..4 = 主色由浅到深);
+ * hues 分类色 (靛 青 琥珀 品红 绿, 降彩度), 给一张图里要按图例认出每条系列的多系列图, 单系列与数据卡仍用灰阶。
  */
 @Immutable
 data class ChartPalette(
@@ -39,6 +43,7 @@ data class ChartPalette(
     val green: Color,
     val series: List<Color>,
     val heat: List<Color>,
+    val hues: List<Color>,
     val grid: Color,
     val axis: Color,
     val track: Color,
@@ -46,6 +51,9 @@ data class ChartPalette(
 ) {
     /** 第 i 个系列的颜色, 超出时循环。 */
     fun of(i: Int): Color = series[((i % series.size) + series.size) % series.size]
+
+    /** 第 i 个分类色, 超出时循环。 */
+    fun hue(i: Int): Color = hues[((i % hues.size) + hues.size) % hues.size]
 
     /** 热力格第 level 级 (0..4)。 */
     fun heatOf(level: Int): Color = heat[level.coerceIn(0, heat.lastIndex)]
@@ -68,7 +76,7 @@ fun ChartPalette.onGlass(ink: ChartInk): ChartPalette {
     val p = ink.fix(primary)
     return copy(
         primary = p, accent = ink.fix(accent), success = ink.fix(success), warning = ink.fix(warning), danger = ink.fix(danger),
-        neutral = ink.fix(neutral), teal = ink.fix(teal), amber = ink.fix(amber), green = ink.fix(green), series = series.map(ink::fix),
+        neutral = ink.fix(neutral), teal = ink.fix(teal), amber = ink.fix(amber), green = ink.fix(green), series = series.map(ink::fix), hues = hues.map(ink::fix),
         heat = listOf(ink.track) + (1..HEAT_STOPS.size).map { heatTint(ink.track, ink.fix(heat.last()), it) }, grid = ink.grid, track = ink.track,
     )
 }
@@ -92,11 +100,17 @@ fun chartPaletteOf(c: AioaColors, dark: Boolean): ChartPalette {
     // 顺序: 历史线灰, 主字色, 两档暗灰 (亮度拉开, 相邻可分)
     val series = listOf(primary, strong, ramp[0], ramp[1])
     val heat = listOf(track) + (1..HEAT_STOPS.size).map { heatTint(track, c.text, it) }
+    val hues = chartHues(dark).map(::fix)
     return ChartPalette(
         primary = primary, accent = strong, success = primary, warning = warning, danger = danger, neutral = neutral,
-        teal = ramp[0], amber = ramp[0], green = ramp[1], series = series, heat = heat,
+        teal = ramp[0], amber = ramp[0], green = ramp[1], series = series, heat = heat, hues = hues,
         grid = c.border, axis = c.textSecondary, track = track, dark = dark,
     )
+}
+
+/** HX-UI 2.33 分类色板 (靛 青 琥珀 品红 绿) 在深 / 浅底上的那一档亮度, 彩度乘 [CHART_HUE_MUTE]; 还没补对比度。 */
+fun chartHues(dark: Boolean): List<Color> = HxSeedTokens.CHART_PALETTE.map {
+    HxSeed.color(HxSeed.oklchHex(if (dark) it.dark else it.light, it.c * CHART_HUE_MUTE, it.h))
 }
 
 /** 热力格第 level 级 (1..4) 的实色: 从空格色 base 往 color 按级混合, 不用透明度 (渐变底上也不串色, 深色下 1 级也比空格亮)。 */
