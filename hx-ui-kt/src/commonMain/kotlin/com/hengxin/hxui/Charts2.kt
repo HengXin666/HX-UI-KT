@@ -61,7 +61,8 @@ fun HeatCells(levels: List<Int>, rows: Int, modifier: Modifier = Modifier, highl
     if (levels.isEmpty() || rows <= 0) return
     val cols = (levels.size + rows - 1) / rows
     val pal = chartPalette()
-    val ring = stillInk().now
+    val st = stillInk()
+    val ring = st.now
     val ratio = (cols * (1 + HEAT_GAP) - HEAT_GAP) / (rows * (1 + HEAT_GAP) - HEAT_GAP)
     Canvas(modifier.fillMaxWidth().aspectRatio(ratio)) {
         val cell = size.width / (cols * (1 + HEAT_GAP) - HEAT_GAP)
@@ -70,7 +71,8 @@ fun HeatCells(levels: List<Int>, rows: Int, modifier: Modifier = Modifier, highl
         levels.forEachIndexed { i, lv ->
             if (lv < 0) return@forEachIndexed
             val o = Offset((i / rows) * step, (i % rows) * step)
-            drawRoundRect(pal.heatOf(lv), o, Size(cell, cell), r)
+            if (lv >= HEAT_GLOW_LEVEL) trendGlow(st, o, Size(cell, cell), st.heat(lv, pal), r)
+            drawRoundRect(st.heat(lv, pal), o, Size(cell, cell), r)
             if (i == highlight) drawRoundRect(ring, o - Offset(1.5f, 1.5f), Size(cell + 3f, cell + 3f), r, style = Stroke(1.dp.toPx()))
         }
     }
@@ -81,9 +83,10 @@ fun HeatCells(levels: List<Int>, rows: Int, modifier: Modifier = Modifier, highl
 fun HeatScale(modifier: Modifier = Modifier, low: String = "少", high: String = "多") {
     val c = Aioa.colors
     val pal = chartPalette()
+    val st = stillInk()
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(low, c.textSecondary, 11)
-        pal.heat.forEach { col -> Canvas(Modifier.size(10.dp)) { drawRoundRect(col, cornerRadius = CornerRadius(2.dp.toPx())) } }
+        pal.heat.indices.map { st.heat(it, pal) }.forEach { col -> Canvas(Modifier.size(10.dp)) { drawRoundRect(col, cornerRadius = CornerRadius(2.dp.toPx())) } }
         Text(high, c.textSecondary, 11)
     }
 }
@@ -113,7 +116,7 @@ fun StackBars(
     val ink = chartInk()
     val st = stillInk()
     val tm = rememberTextMeasurer()
-    val cols = colors.mapIndexed { k, col -> st.part(k, col) }
+    val cols = colors.mapIndexed { k, col -> st.series(k, colors.size, col) }
     val totals = stacks.map { it.sum() }
     val top = (totals + line).maxOrNull()?.takeIf { it > 0f }
     val (read, touch) = rememberChartRead(stacks)
@@ -142,8 +145,10 @@ fun StackBars(
                     if (v <= 0f) return@forEachIndexed
                     val bh = (v * unitH).coerceAtLeast(1f)
                     y -= bh
-                    val col = if (k == 0 && i == focus && current >= 0) st.nowOf(colors[0]) else cols[k % cols.size]
-                    drawRoundRect(if (lit) col else col.copy(alpha = ink.dim), Offset(x, y), Size(bw, bh - if (y > t0) 1f else 0f), r)
+                    val col = if (k == 0 && i == focus && current >= 0 && !st.glow) st.nowOf(colors[0]) else cols[k % cols.size]
+                    val seg = Size(bw, bh - if (y > t0) 1f else 0f)
+                    if (lit) trendGlow(st, Offset(x, y), seg, col, r)
+                    drawRoundRect(if (lit) col else col.copy(alpha = ink.dim), Offset(x, y), seg, r)
                 }
                 labels.getOrNull(i)?.takeIf { it.isNotEmpty() }?.let { s ->
                     chartLabel(tm, s, x + bw / 2 - 5.dp.toPx(), h + 9.dp.toPx(), if (i == focus) st.now else c.textSecondary, bold = i == focus)
@@ -167,7 +172,7 @@ fun StackBars(
         if (legend.isNotEmpty()) {
             val sums = cols.indices.map { k -> stacks.sumOf { it.getOrElse(k) { 0f }.toDouble() }.toFloat() }
             val all = sums.sum().takeIf { it > 0f } ?: 1f
-            TickLegend(legend.mapIndexed { k, name -> TickPart(sums.getOrElse(k) { 0f } / all, colors[k % colors.size], name) })
+            TickLegend(legend.mapIndexed { k, name -> TickPart(sums.getOrElse(k) { 0f } / all, colors[k % colors.size], name) }, total = colors.size)
         }
     }
 }
@@ -190,7 +195,9 @@ fun RingMeter(parts: List<TickPart>, modifier: Modifier = Modifier, size: Dp = 7
             var at = TOP_DEG
             shown.forEach { (k, part) ->
                 val sweep = (part.fraction.coerceIn(0f, 1f) * FULL_DEG - gap).coerceAtLeast(0.5f)
-                drawArc(st.part(k, part.color), at, sweep, false, tl, sz, style = Stroke(sw, cap = StrokeCap.Butt))
+                val col = st.series(k, parts.size, part.color)
+                glowArc(st, col, at, sweep, tl, sz, sw)
+                drawArc(col, at, sweep, false, tl, sz, style = Stroke(sw, cap = StrokeCap.Butt))
                 at += sweep + gap
             }
         }

@@ -102,7 +102,7 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 
 - 条: 连续细条 4dp (重点 6dp), 圆头, 空轨打底; 不分段, 不彩虹 (`Meter` `UsageBar` `TickMeter`)。占比 (状态码) 是一根堆叠条 + 灰阶图例, 只有失败段着色。
 - 线: 历史灰线 + 极淡渐隐面 (主字色 14%), 末端一个主字色点; 柱: 历史深灰, 只有当前那根是主字色; 状态格正常是灰, 只有降级 / 宕机着色; 热力格是空格到主字色的灰阶。
-- 多系列要按图例认颜色 (一张图七八条系列, 如 HX-AIOA 的 GitHub 走势详细图): 灰阶分不开, 用 `chartPalette().hues` / `hue(i)` (0.7.3 起): HX-UI 2.33 分类色板 (靛 青 琥珀 品红 绿), 彩度乘 `CHART_HUE_MUTE` (0.7), 对底补到 3:1。只给图表系列, 界面件 (头像, 标签, 光环) 不用; 单系列, 数据卡与 `stillInk()` 画的件照旧灰阶。
+- 多系列要按图例认颜色 (一张图七八条系列, 如 HX-AIOA 的 GitHub 走势详细图): 灰阶分不开, 用 `chartPalette().hues` / `hue(i)` (0.7.3 起): HX-UI 2.33 分类色板 (靛 青 琥珀 品红 绿), 彩度乘 `CHART_HUE_MUTE` (0.7), 对底补到 3:1。只给图表系列, 界面件 (头像, 标签, 光环) 不用; 单系列, 数据卡与 `stillInk()` 画的件在 平 下照旧灰阶 (荧光下见 7.3)。
 - 数字: `BigNumber` 中等字重, 字距收紧, 小灰单位; 层级靠 "大数字 → 一句人话 → 细节", 不靠颜色。
 - 交互: 折线与柱图都能按住或横拖读数 (`ChartRead.kt`, 竖着滑让给外层滚动, 点一下照常进下一层)。
 - 动效: 首帧直接画出, 不描线, 不呼吸; 荧光线回来了但做成可选的线条风格 (7.3); 数值变化走 `HxMotion` (占用条与环 `smooth`, 数字 180ms 滚过去)。
@@ -134,7 +134,7 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 | 项 | 取值 | 默认 | 作用 |
 | --- | --- | --- | --- |
 | `font` | `HxFontFace.Inter` / `Geist` | Inter | 西文与数字 (中文跟系统); Geist 为 SIL OFL 1.1, 许可在 `files/GEIST-OFL.txt` |
-| `chart` | `ChartStyle.Glow` / `Plain` | Glow | 折线, 面积, 火花线, 组合图主线, 亮柱 (`Glow.kt`) |
+| `chart` | `ChartStyle.Glow` / `Plain` | Glow | 全部数据图: 折线, 面积, 火花线, 组合图, 柱, 占用条, 占比条, 环, 放射柱, 泳道, 热力格, 状态格 (`Glow.kt`, 0.7.6 起不只折线) |
 | `tint` | `HxTint.Teal` (#4FE0C0) / Sky / Violet / Rose / Lime / Ink, 或任意色 | Teal | 荧光时的线色; 警告 / 严重色照旧只在过线时出现 |
 | `stat` | `StatLayout.Stacked` (A) / `Backdrop` (B) | A | `StatTrendCard` 的布局 |
 | `axis` | `true` / `false` | 开 | `StatTrendCard` 的细纵轴 (主人 2027-01-01 17:01: "会不会缺少了个Y轴") |
@@ -143,6 +143,11 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 - 存取: `look.encode()` 得一行字符串 (如 `font=Geist;chart=Glow;tint=FF4FE0C0;stat=Stacked;axis=on`), `HxLook.decode(s)` 读回, 认不得的项取默认。
 - 设置页: App 的 "设置" 直接放 `HxLookSettings(look, onChange)`: 字体 / 线条风格 / 线条颜色 / 数字卡布局 / 显示坐标轴 五行, 底下一张按当前选择画的走势卡预览。预览端首页 "外观设置" 就是这一段, 改了整个预览端实时换。
 - 荧光 (原 `Neon.kt` 改良, 照 v6 gen.py): 线宽 2dp; 外晕 5 倍宽 12% 高斯模糊 6dp, 内晕 2.2 倍宽 30% 模糊 2dp, 本色线, 0.45 倍宽白芯 50%; 现在点 12dp 14% + 6.5dp 35% + 3.2dp 白; 线下面 28% → 6% (60% 处) → 0; 现在那根柱身后一圈同色模糊光。模糊走 `Paint.blur` (安卓 `BlurMaskFilter`, API 28 起硬件加速生效; 桌面 Skia `MaskFilter`)。浅色底上光晕 ×0.7, 不加白芯, 线色自动补到 3:1 对比度。平 = 7.1 的灰阶画法。
+- 荧光下的其余数据记号 (0.7.6, HX-AIOA 主人 2027-01-02: "很多图表都是纯灰色的, 没有荧光, 只有折线有"): `StillInk` 按 `glow` 取色, 平时原样。
+  - 单色记号用线色 `trend`: 占用条 (`level()`), 环 / 放射柱 (`mark()`), 只有一段的占比条 (`series(k, 1)`), 热力格 (`heat(lv, pal)`, 空格到线色), 柱图现在那根; 历史柱 `barHist` 是线色 38%, 按住那根 `barFocus` 70%, 状态格正常格同历史柱。
+  - 多段 / 多系列用分类色 `hues`: 堆叠柱与多段占比 (`series(k, n)`), 混合图与面积图第二条起 (`part()`), 泳道每条一色 (`laneOf(i)`)。
+  - 光晕同色: 条 / 柱 / 泳道段 / 热力最高档 `trendGlow`, 环段 `glowArc`, 放射柱现在那根 `glowLine` (2.2 倍宽, 50%, 模糊 3dp, 浅色 ×0.7)。
+  - 不变: 警告 / 严重色只在过线时出现; 页面骨架 (字, 底, 发丝线, 空轨) 灰阶。
 - `StatTrendCard` (`StatTrend.kt`): A = 标签 13 / 大数字 52 (中等字重, 字距 -1.5) / 单位 20 / 一句话 13 在左上, 峰值 / 均值在右上, 走势 118dp 高贴卡边铺满 (线在 12..104), 底下时间轴 11; B = 卡高 220, 走势当整张卡的底 (线在 92..204), 数字压在左上, 右上范围胶囊。按住或横拖读数, 桌面鼠标悬停即读 (进入 / 移动 / 按住拖动都跟, 移出回到现在): 竖线与点跟手, 点旁一个 11sp 主字色胶囊浮标写 "值 · 时刻" (如 `24.2% · 21 分钟前`, 时刻取 `at`), 离点 10dp, 左右夹在卡内离边 6dp, 上方放不下 (B 会压到数字区) 就放到点下方, 淡入 / 淡出按 `HxMotion.fadeInFast` / `fadeOutFast`; 大数字换成那一刻的值 (逐位滚动), 说明换成那一刻。主机详情用它替掉原来的大数字 + 细灰线。
 - 细纵轴 (`yAxis`, 默认跟 `HxLook.axis`): 在线所在的值域 (上下各留 18%) 里取 2 到 3 个整刻度 (`statTicks`, 步长 1 / 2 / 2.5 / 5 x 10^n), 发丝线铺满卡宽画在走势下, 刻度字 10sp 次字色 (`statAxisInk`, 卡面上至少 4.5:1) 贴卡内右边 12dp, 坐在线上方 2dp, 画在走势之上并描一圈卡面色 (线穿过时仍清楚, 不见底板); "现在" 点挡字时字往左让。刻度字 `statAxisFmt`: 千以上 `10k` / `1.5M` (`statCompact`), 符号与两字以内的西文单位 (`%`, `°C`, `ms`) 跟在数后, 中文单位不写; 要别的写法传 `yFmt`。浮标与默认峰值 / 均值的数和单位经 `statUnitText` 连写 (`%` `°` 紧跟, 其余隔一空格: `3.2k 请求`)。`values`, `value`, `fmt` 必须同一口径: 大数字是百分比时走势也先折成百分比。B 的发丝线从左往右渐显, 左上压着数字与说明的那段没有线。
 - 出图: `:gallery:previewShots` 另出 `stat-{a,b}-{glow,plain}-{dark,light}.png`, `stat-a-{inter,geist}-dark.png`, `stat-a-read-dark.png`, `stat-b-read-light.png`, 纵轴 `stat-{a,b}-yaxis-{dark,light}.png` / 关掉 `stat-{a,b}-noaxis-dark.png`, 鼠标悬停 (真发鼠标事件) `stat-{a,b}-hover-{dark,light}.png` (390 宽 2x, 与 v6 展板手机框同尺寸), 以及 `still-settings-{dark,light}.png`, `still-page-geist-plain.png`。

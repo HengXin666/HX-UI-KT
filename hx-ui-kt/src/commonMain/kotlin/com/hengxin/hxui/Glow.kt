@@ -1,4 +1,5 @@
-// HX-UI: 无对应件。荧光画法 (原 Neon.kt 改良, 对齐展板 v6): 线 = 两层模糊光晕 + 本色线 + 白芯提亮, 现在点带光晕, 线下三段渐变面; 平 = 静的灰阶画法。由 HxLook.chart 选
+// HX-UI: 无对应件。荧光画法 (原 Neon.kt 改良, 对齐展板 v6): 线 = 两层模糊光晕 + 本色线 + 白芯提亮, 现在点带光晕, 线下三段渐变面;
+// 条 / 柱 / 环 / 泳道段 / 热力格这些数据记号也着色 (线色或分类色) 并带同色光晕 (#32); 平 = 静的灰阶画法。由 HxLook.chart 选
 package com.hengxin.hxui
 
 import androidx.compose.ui.geometry.CornerRadius
@@ -47,6 +48,15 @@ object ChartGlow {
     const val BAR_A = 0.45f
     val BAR_BLUR = 5.dp
     const val LIGHT = 0.7f
+    /** 荧光柱图里历史柱的线色透明度, 按住读的那根的透明度。 */
+    const val HIST_A = 0.38f
+    const val FOCUS_A = 0.7f
+    /** 热力格到这一级起带光晕。 */
+    const val HEAT_LEVEL = 4
+    /** 细条 / 环 / 光线身后光晕: 宽度倍数, 透明度, 模糊。 */
+    const val MARK_K = 2.2f
+    const val MARK_A = 0.5f
+    val MARK_BLUR = 3.dp
 }
 
 private fun DrawScope.blurStroke(path: Path, color: Color, width: Float, sigma: Float) = drawIntoCanvas { cv ->
@@ -93,11 +103,26 @@ fun DrawScope.trendDot(st: StillInk, at: Offset, color: Color) {
     drawCircle(Color.White, ChartGlow.DOT_CORE.toPx(), at)
 }
 
+/** 环段 (画在 topLeft / size 的外接框里) 身后的同色模糊光: 只在荧光时画, 先画它再画环。 */
+fun DrawScope.glowArc(st: StillInk, color: Color, start: Float, sweep: Float, topLeft: Offset, size: Size, width: Float) {
+    if (!st.glow || sweep <= 0f) return
+    val k = if (st.dark) 1f else ChartGlow.LIGHT
+    blurStroke(Path().apply { arcTo(Rect(topLeft, size), start, sweep, true) }, color.copy(alpha = color.alpha * ChartGlow.MARK_A * k), width * ChartGlow.MARK_K, ChartGlow.MARK_BLUR.toPx())
+}
+
+/** 光线 / 短线段身后的同色模糊光: 只在荧光时画。 */
+fun DrawScope.glowLine(st: StillInk, color: Color, from: Offset, to: Offset, width: Float) {
+    if (!st.glow) return
+    val k = if (st.dark) 1f else ChartGlow.LIGHT
+    blurStroke(Path().apply { moveTo(from.x, from.y); lineTo(to.x, to.y) }, color.copy(alpha = color.alpha * ChartGlow.MARK_A * k), width * ChartGlow.MARK_K, ChartGlow.MARK_BLUR.toPx())
+}
+
 /** 亮柱 (现在那根) 身后的同色模糊光: 只在荧光时画, 先画它再画柱。 */
 fun DrawScope.trendGlow(st: StillInk, topLeft: Offset, size: Size, color: Color, r: CornerRadius) {
     if (st.glow) drawIntoCanvas { cv ->
         val k = if (st.dark) 1f else ChartGlow.LIGHT
-        val p = Paint().apply { this.color = color.copy(alpha = ChartGlow.BAR_A * k); isAntiAlias = true; blur(ChartGlow.BAR_BLUR.toPx()) }
+        val p = Paint().apply { this.color = color.copy(alpha = color.alpha * ChartGlow.BAR_A * k); isAntiAlias = true; blur(ChartGlow.BAR_BLUR.toPx()) }
         cv.drawPath(Path().apply { addRoundRect(RoundRect(Rect(topLeft, size), r)) }, p)
     }
 }
+internal const val HEAT_GLOW_LEVEL = ChartGlow.HEAT_LEVEL

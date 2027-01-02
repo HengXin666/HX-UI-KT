@@ -185,7 +185,7 @@ fun TrendChart(
 }
 
 /**
- * 柱图: 历史柱是中性深灰, 只有 current 那根是主字色 (accent 只认警告 / 严重色, 过线时给这一根), 按住横拖逐根读数 (tip 给第 i 根的文字, 默认写 刻度 + 数值)。
+ * 柱图: 历史柱平时是中性深灰 (荧光时是压暗的线色), 只有 current 那根是主字色 (荧光时是线色带光晕) (accent 只认警告 / 严重色, 过线时给这一根), 按住横拖逐根读数 (tip 给第 i 根的文字, 默认写 刻度 + 数值)。
  * axis 为真是数据卡画法: 右轴标上沿与 0, 两条发丝线, 当前柱头上标值, target 是灰虚线, labels 与柱一一对应写在柱下;
  * axis 为假是新稿的整宽柱: 不画轴与网格, 柱只有顶部圆角, 柱缝更窄, 横轴只写 ticks (起点, 中段, "现在")。
  */
@@ -226,7 +226,7 @@ fun FocusBars(
         val focus = read.slot(values.size, 0f, w) ?: current
         values.forEachIndexed { i, v ->
             val vy = y(v)
-            val col = if (i == current) lit else if (i == focus) st.line else st.hist
+            val col = if (i == current) lit else if (i == focus) st.barFocus else st.barHist
             val x = i * slot + (slot - bw) / 2
             val bh = (h - vy).coerceAtLeast(1f)
             if (i == current) trendGlow(st, Offset(x, vy), Size(bw, bh), col, CornerRadius(r))
@@ -257,7 +257,7 @@ enum class CellStatus(val label: String) { Up("正常"), Degraded("降级"), Dow
 @Composable
 private fun statusColors(): Map<CellStatus, Color> {
     val st = stillInk()
-    return mapOf(CellStatus.Up to st.hist, CellStatus.Degraded to st.warn, CellStatus.Down to st.crit, CellStatus.NoData to st.track)
+    return mapOf(CellStatus.Up to st.barHist, CellStatus.Degraded to st.warn, CellStatus.Down to st.crit, CellStatus.NoData to st.track)
 }
 
 /**

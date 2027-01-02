@@ -42,8 +42,8 @@ fun RadialBars(
     if (values.isEmpty()) return
     val st = stillInk()
     val track = st.track
-    val base = st.line
-    val hi = st.now
+    val base = st.mark()
+    val hi = st.nowOf(Color.Unspecified)
     val n = values.size
     val tap = if (onPick == null) Modifier else Modifier.pointerInput(n) {
         detectTapGestures { o ->
@@ -75,6 +75,7 @@ fun RadialBars(
                 if (len <= 0f) return@forEachIndexed
                 val k = (v / mx).coerceIn(0f, 1f)
                 val tone = if (i == highlight) hi else lerpColor(track, base, RAY_MIN + (1 - RAY_MIN) * k)
+                if (i == highlight) glowLine(st, tone, s, e, w)
                 drawLine(tone, s, e, w, StrokeCap.Round)
                 if (i == highlight) drawCircle(hi, w * 0.75f, e)
             }
