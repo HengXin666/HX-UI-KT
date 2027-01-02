@@ -36,6 +36,19 @@ class StatFmtTest {
     }
 
     @Test
+    fun narrowAxisKeepsTicksApart() {
+        // 存量 1.5204% 到 1.5257%: 刻度 1.522 / 1.524 / 1.526, 一位小数会三条都写成 1.5%
+        val ticks = statTicks(1.5195f, 1.5266f)
+        val step = ticks[1] - ticks[0]
+        val labels = ticks.map { statAxisFmt(it, "%", step) }
+        assertEquals(labels.size, labels.toSet().size, "$labels")
+        assertEquals("25%", statAxisFmt(25f, "%", 25f))
+        assertEquals("2.5", statAxisFmt(2.5f, "", 2.5f))
+        assertEquals("0.25", statAxisFmt(0.25f, "", 0.25f))
+        assertEquals("12k", statAxisFmt(12_000f, "", 0.5f))
+    }
+
+    @Test
     fun unitTextSpacing() {
         assertEquals("12.5%", statUnitText("12.5", "%"))
         assertEquals("36°C", statUnitText("36", "°C"))

@@ -176,7 +176,8 @@ fun StatTrendCard(
         drawPath(area, st.fade(line, pts.minOf { it.y }, size.height))
         trendLine(st, path, line)
         trendDot(st, pts.last(), dot)
-        statYLabels(tm, ticks, tickY, yFmt ?: { statAxisFmt(it, unit) }, statAxisInk(c), c.surface, pts.last())
+        val step = if (ticks.size >= 2) ticks[1] - ticks[0] else 0f
+        statYLabels(tm, ticks, tickY, yFmt ?: { statAxisFmt(it, unit, step) }, statAxisInk(c), c.surface, pts.last())
         active?.takeIf { it != values.lastIndex }?.let { i ->
             drawLine(st.now.copy(alpha = 0.5f), Offset(pts[i].x, t - 4.dp.toPx()), Offset(pts[i].x, size.height), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
             trendDot(st, pts[i], dot)
@@ -259,11 +260,36 @@ fun statCompact(v: Float): String {
     }
 }
 
-/** 刻度字: [statCompact]; 符号单位与短西文单位 (%, °C, ms) 紧跟在数后, 中文和长单位不写 (数字旁与说明里有)。 */
-fun statAxisFmt(v: Float, unit: String = ""): String {
+/**
+ * 刻度字: [statCompact]; 给了刻度步长 [step] 且小于 1 时按步长取小数位 (步长 0.002 写 1.522, 不会三条都写成 1.5);
+ * 符号单位与短西文单位 (%, °C, ms) 紧跟在数后, 中文和长单位不写 (数字旁与说明里有)。
+ */
+fun statAxisFmt(v: Float, unit: String = "", step: Float = 0f): String {
     val u = unit.trim()
-    val num = statCompact(v)
+    val d = stepDecimals(step)
+    val num = if (d > 1 && abs(v) < 1_000f) fixed(v, d) else statCompact(v)
     return if (u.isNotEmpty() && u.length <= 2 && u.none { it.code > 0x2FF && it != '°' && it != '‰' }) num + u else num
+}
+
+private const val MAX_DECIMALS = 4
+
+/** 步长要几位小数才写得出 (0.5 -> 1, 0.25 -> 2, 0.002 -> 3); 步长不小于 1 或没给时 0。 */
+internal fun stepDecimals(step: Float): Int {
+    if (!(step > 0f) || step >= 1f) return 0
+    var d = 0
+    var x = step
+    while (d < MAX_DECIMALS && abs(x - x.roundToInt()) > 1e-3f * maxOf(1f, x)) { x *= 10f; d++ }
+    return d
+}
+
+// 定点 d 位小数 (common 里没有 String.format)
+private fun fixed(v: Float, d: Int): String {
+    val p = 10f.pow(d)
+    val n = abs((v * p).roundToInt())
+    val sign = if (v < 0f && n > 0) "-" else ""
+    val int = n / p.toInt()
+    val frac = (n % p.toInt()).toString().padStart(d, '0')
+    return "$sign$int.$frac"
 }
 
 /** 数 + 单位写成一串 (浮标, 峰值 / 均值): % ° ‰ 紧跟, 其余单位隔一个空格 ("3.2k 请求", "12.5 GB-s")。 */
