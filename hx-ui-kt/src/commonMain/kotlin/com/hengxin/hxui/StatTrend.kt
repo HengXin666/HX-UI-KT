@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
@@ -324,6 +325,8 @@ private fun DrawScope.statGrid(ys: List<Float>, hair: Color, backdrop: Boolean) 
 /**
  * 刻度字: 贴卡右边, 坐在各自发丝线上方, 画在走势之上, 字形描一圈卡面色 (走势穿过时字仍清楚);
  * 线右端的 "现在" 点挡住字时字往左让开点。
+ * 只量一次, 描边与填字都显式给 drawStyle: 安卓上同一串字的排版结果共用一支画笔 (TextMeasurer 缓存不分颜色与画法),
+ * 填字不给画法时 `setDrawStyle(null)` 什么都不做, 沿用上一次的描边, 字就画成一团粗描边 (HX-AIOA#2642); 桌面把 null 当填充, 截图看不出。
  */
 private fun DrawScope.statYLabels(tm: TextMeasurer, ticks: List<Float>, y: (Float) -> Float, label: (Float) -> String, ink: Color, surface: Color, end: Offset) {
     val style = TextStyle(color = ink, fontSize = StatTrend.Y_SP.sp, fontFeatureSettings = "tnum")
@@ -338,8 +341,8 @@ private fun DrawScope.statYLabels(tm: TextMeasurer, ticks: List<Float>, y: (Floa
         val top = ly - gap - t.size.height
         if (end.x > x - clear && end.y > top - clear && end.y < ly + clear) x = end.x - clear * 2 - t.size.width
         // 字形描一圈卡面色 (不是方块), 走势穿过时字仍清楚, 又看不出底板
-        drawText(tm.measure(label(v), style.copy(color = surface, drawStyle = Stroke(halo, join = StrokeJoin.Round))), topLeft = Offset(x, top))
-        drawText(t, topLeft = Offset(x, top))
+        drawText(t, color = surface, topLeft = Offset(x, top), drawStyle = Stroke(halo, join = StrokeJoin.Round))
+        drawText(t, topLeft = Offset(x, top), drawStyle = Fill)
     }
 }
 
@@ -356,5 +359,5 @@ private fun DrawScope.statTag(tm: TextMeasurer, at: Offset, text: String, ink: C
     val above = at.y - lift - bh
     val by = (if (above >= maxOf(edge, minTop)) above else at.y + lift).coerceIn(0f, (size.height - bh).coerceAtLeast(0f))
     drawRoundRect(ink.copy(alpha = ink.alpha * alpha), Offset(bx, by), Size(bw, bh), CornerRadius(bh / 2))
-    drawText(t, topLeft = Offset(bx + padX, by + padY), alpha = alpha)
+    drawText(t, topLeft = Offset(bx + padX, by + padY), alpha = alpha, drawStyle = Fill)
 }

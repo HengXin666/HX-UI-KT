@@ -48,11 +48,12 @@ class MainActivity : ComponentActivity() {
     private fun handle(i: Intent) {
         // 点通知回来 (#9): 停在通知页并显示路由
         i.hxNotifyRoute()?.let { state.arrive(it); return }
-        // 通知实测用: --es hxui.demo all 一次发出全部样张; plain 只发一条普通通知 (点击跳转实测用); --es hxui.demo page 只打开通知页
+        // 通知实测用: --es hxui.demo all 一次发出全部样张; plain 只发一条普通通知 (点击跳转实测用); --es hxui.demo page 只打开通知页; stat 打开走势卡纵轴实测页 (HX-AIOA#2642)
         when (i.getStringExtra("hxui.demo")) {
             "all" -> { NotifyDemo.everything(HxNotify.of(this)); if (state.top != Route.Notify) state.push(Route.Notify) }
             "plain" -> { HxNotify.of(this).let { NotifyDemo.setup(it); NotifyDemo.plain(it) }; if (state.top != Route.Notify) state.push(Route.Notify) }
             "page" -> if (state.top != Route.Notify) state.push(Route.Notify)
+            "stat" -> if (state.top != Route.StatAxis) state.push(Route.StatAxis)
         }
     }
 }
