@@ -86,6 +86,8 @@ Inter + Noto Sans SC (中文), 数字等宽 (`tnum`)。字号只走 `Text` 档�
 | 发送, 计数变化 | 轻回弹 (数字滚动) | `bouncy` |
 | 换品牌色, 进出项目 | 颜色与底 500ms 淡变 | `gentle` |
 
+`snappy` `smooth` `bouncy` `gentle` 与 `HxMotion.easeOut` 来自 HX-UI 令牌 (`tokens.json` 的 `motion.spring` 与 `motion.easing.out`, 生成到 `HxUi.Spring` / `HxUi.Easing`), 和 Web 的 `spring.*` 同一份手感: 响应 0.246 / 0.39 / 0.36 / 0.6 秒, 阻尼比 0.83 / 0.93 / 0.46 / 1, `stiffness = (2π / 响应)²`。`press` 与 `page` 只在本库。0.8.0 起 (HX-UI 2.34.0): snappy 比原来快 (0.30 → 0.25 秒), bouncy 更弹 (ζ 0.7 → 0.46), easeOut 由 (0.23, 1, 0.32, 1) 改为令牌的 (0.22, 1, 0.36, 1)。
+
 不做: 光效, 呼吸, 空闲时循环动画 (加载转圈除外)。
 
 ## 7.1 数据件: 静 (#16)

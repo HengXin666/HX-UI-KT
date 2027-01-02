@@ -6,7 +6,6 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
@@ -42,25 +41,27 @@ import androidx.compose.ui.unit.dp
 
 /**
  * 动效令牌。空间属性 (位置, 尺寸, 缩放) 用弹簧, 可打断且保速度; 透明度与颜色用 easeOut 补间, 不过冲。
- * 苹果换算: stiffness = (2π / response)², dampingRatio = 1 - bounce。
+ * snappy / smooth / bouncy / gentle 与 easeOut 来自 HX-UI 令牌 (HxUi.Spring, HxUi.Easing.out), 三端同一份手感;
+ * press 与 page 只在本库: 苹果换算 stiffness = (2π / response)², dampingRatio = 1 - bounce。
  */
 object HxMotion {
     // 弹簧 (motion.md 1.2)
     /** 按下与松开 (interactiveSpring 0.15)。 */
     fun <T> press(threshold: T? = null): SpringSpec<T> = spring(0.86f, 1755f, threshold)
-    /** 用户亲手触发的小件: 芯片, 角标, 开关拇指, 菜单 (snappy 0.3, bounce 0.15)。 */
-    fun <T> snappy(threshold: T? = null): SpringSpec<T> = spring(0.85f, 439f, threshold)
-    /** 默认: 列表增删, 展开, 尺寸变化, 横幅 (smooth 0.4)。 */
-    fun <T> smooth(threshold: T? = null): SpringSpec<T> = spring(1f, 247f, threshold)
+    /** 用户亲手触发的小件: 芯片, 角标, 开关拇指, 菜单 (令牌 snappy: 0.246s, ζ 0.83)。 */
+    fun <T> snappy(threshold: T? = null): SpringSpec<T> = HxUi.Spring.snappy.spec(threshold)
+    /** 默认: 列表增删, 展开, 尺寸变化, 横幅 (令牌 smooth: 0.39s, ζ 0.93)。 */
+    fun <T> smooth(threshold: T? = null): SpringSpec<T> = HxUi.Spring.smooth.spec(threshold)
     /** 页面推入弹出, 弹层, 抽屉 (smooth 0.5)。 */
     fun <T> page(threshold: T? = null): SpringSpec<T> = spring(1f, 158f, threshold)
-    /** 只给抛掷结束, 表情回应, 完成勾与失败 "!" (bouncy 0.5, bounce 0.3); 一屏同时最多一个。 */
-    fun <T> bouncy(threshold: T? = null): SpringSpec<T> = spring(0.7f, 158f, threshold)
-    /** 大面积: 材质渐入, 图表首次描线 (smooth 0.6)。 */
-    fun <T> gentle(threshold: T? = null): SpringSpec<T> = spring(1f, 110f, threshold)
+    /** 只给抛掷结束, 表情回应, 完成勾与失败 "!" (令牌 bouncy: 0.36s, ζ 0.46); 一屏同时最多一个。 */
+    fun <T> bouncy(threshold: T? = null): SpringSpec<T> = HxUi.Spring.bouncy.spec(threshold)
+    /** 大面积: 材质渐入, 图表首次描线 (令牌 gentle: 0.6s, ζ 1)。 */
+    fun <T> gentle(threshold: T? = null): SpringSpec<T> = HxUi.Spring.gentle.spec(threshold)
+    private fun <T> HxSpringToken.spec(threshold: T?): SpringSpec<T> = spring(dampingRatio, stiffness, threshold)
 
     // 淡入与颜色 (motion.md 1.3)
-    val easeOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+    val easeOut = HxUi.Easing.out
     const val FADE_IN_FAST_MS = 120
     const val FADE_IN_MS = 180
     const val FADE_OUT_FAST_MS = 85

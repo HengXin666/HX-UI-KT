@@ -4,8 +4,15 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
 
 // 由 tools/gen-theme.mjs 从 HX-UI (design/hx-ui.lock.json 锁定的版本) 生成, 请勿手改
+
+/** 弹簧令牌 (tokens.json motion.spring): response 是无阻尼周期 (秒), dampingRatio 是阻尼比; Compose 的 stiffness = (2π / response)²。 */
+@Immutable
+data class HxSpringToken(val response: Float, val dampingRatio: Float) {
+    val stiffness: Float get() = (2f * PI.toFloat() / response).let { it * it }
+}
 
 /** HX-UI 的一套语义色 (与 shadcn 变量同名, 驼峰)。 */
 @Immutable
@@ -64,9 +71,9 @@ data class HxPalette(
     val hxTextFaint: Color,
 )
 
-/** HX-UI 2.33.0, 皮肤 ink。 */
+/** HX-UI 2.34.0, 皮肤 ink。 */
 object HxUi {
-    const val VERSION = "2.33.0"
+    const val VERSION = "2.34.0"
     const val SKIN = "ink"
     val light = HxPalette(
         background = Color(0xFFFFFFFF),
@@ -303,6 +310,12 @@ object HxUi {
         val out = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
         val inOut = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
         val spring = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
+    }
+    object Spring {
+        val snappy = HxSpringToken(0.2464f, 0.8335f)
+        val smooth = HxSpringToken(0.3897f, 0.9303f)
+        val bouncy = HxSpringToken(0.3628f, 0.4619f)
+        val gentle = HxSpringToken(0.6f, 1f)
     }
     /** 字号阶 (sp, 16px = 1rem) 与字距 (em); 基准字号另见 HxType。 */
     object Type {

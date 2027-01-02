@@ -1,6 +1,6 @@
 # HX-UI-KT
 
-[HX-UI](https://github.com/HengXin666/HX-UI) 的 Compose Multiplatform 实现 (安卓 + 桌面): 令牌, 动效 (`HxMotion`), 与业务无关的基础件和图表。包名 `com.hengxin.hxui`, 主题入口 `HxTheme`。令牌只认锁定的 HX-UI 2.33.0 (`tokens/`), 含 seed 皮肤, 窗口材质与基准字号。
+[HX-UI](https://github.com/HengXin666/HX-UI) 的 Compose Multiplatform 实现 (安卓 + 桌面): 令牌, 动效 (`HxMotion`), 与业务无关的基础件和图表。包名 `com.hengxin.hxui`, 主题入口 `HxTheme`。令牌只认锁定的 HX-UI 2.34.0 (`tokens/`), 含 seed 皮肤, 窗口材质与基准字号。
 
 ## 引用
 
@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts (KMP 的 commonMain, 或安卓 / 桌面模块)
 dependencies {
-    implementation("io.github.hengxin666:hx-ui-kt:0.7.6")
+    implementation("io.github.hengxin666:hx-ui-kt:0.8.0")
 }
 ```
 

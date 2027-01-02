@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.dp
 
 // 由 tools/gen-theme.mjs 从 HX-UI (design/hx-ui.lock.json 锁定的版本) 生成, 请勿手改
 
-/** HX-UI 2.33.0 的 seed 皮肤数据 (tokens.json seed 段) 与窗口材质 (material 段)。 */
+/** HX-UI 2.34.0 的 seed 皮肤数据 (tokens.json seed 段) 与窗口材质 (material 段)。 */
 object HxSeedTokens {
     const val FORMULA = "hx-ui-seed/2"
     const val CONTRAST_VAR = "--hx-contrast"
