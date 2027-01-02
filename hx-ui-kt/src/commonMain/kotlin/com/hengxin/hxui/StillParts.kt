@@ -290,7 +290,7 @@ private val NOW_OVERHANG = 14.dp
 private const val NOW_SP = 10.5f
 
 /**
- * 时间轴泳道 (新稿任务看板 "Agent 今天"): 左列名称, 每条泳道顶上一条发丝线, 段是 12dp 高的中性灰圆角块;
+ * 时间轴泳道 (新稿任务看板 "Agent 今天"): 左列名称, 每条泳道顶上一条发丝线, 段是 12dp 高的圆角块 (平时中性灰, 荧光时每条泳道一个分类色并带光晕);
  * 顶部横轴写 axis (均匀铺开); now 是现在的横向比例, 画 1dp 朱色竖线并在底下写 nowLabel。
  */
 @Composable
@@ -304,7 +304,7 @@ fun LaneChart(lanes: List<Lane>, modifier: Modifier = Modifier, axis: List<Strin
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val track = maxWidth - LANE_LABEL_W
             Column {
-                lanes.forEach { lane ->
+                lanes.forEachIndexed { li, lane ->
                     Row(Modifier.fillMaxWidth().height(LANE_ROW_H), verticalAlignment = Alignment.CenterVertically) {
                         StillText(lane.name, c.textSecondary, StillType.LABEL, Modifier.width(LANE_LABEL_W).padding(end = 10.dp))
                         Canvas(Modifier.weight(1f).height(LANE_ROW_H)) {
@@ -313,7 +313,9 @@ fun LaneChart(lanes: List<Lane>, modifier: Modifier = Modifier, axis: List<Strin
                             lane.segments.forEach { s ->
                                 val x = s.start.coerceIn(0f, 1f) * size.width
                                 val w = ((s.endInclusive - s.start).coerceIn(0f, 1f) * size.width).coerceAtLeast(3.dp.toPx())
-                                drawRoundRect(st.lane, Offset(x, top), Size(w, Still.LANE.toPx()), CornerRadius(3.dp.toPx()))
+                                val seg = Size(w, Still.LANE.toPx())
+                                trendGlow(st, Offset(x, top), seg, st.laneOf(li), CornerRadius(3.dp.toPx()))
+                                drawRoundRect(st.laneOf(li), Offset(x, top), seg, CornerRadius(3.dp.toPx()))
                             }
                         }
                     }

@@ -131,11 +131,11 @@ fun AreaChart(values: List<Float>, color: Color = Color.Unspecified, modifier: M
     }
 }
 
-/** 进度环 (图表, 不是按钮), 中间放内容; color 只认警告 / 严重色, 否则是历史线灰。 */
+/** 进度环 (图表, 不是按钮), 中间放内容; color 只认警告 / 严重色, 否则平时是历史线灰, 荧光时是线色带光晕。 */
 @Composable
 fun Ring(fraction: Float, color: Color = Color.Unspecified, modifier: Modifier = Modifier, stroke: Dp = 5.dp, content: @Composable () -> Unit = {}) {
     val st = stillInk()
-    val tone = st.of(color)
+    val tone = st.mark(color)
     val f by animateFloatAsState(fraction.coerceIn(0f, 1f), hxSpec(HxMotion.smooth()), label = "ring")
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -143,6 +143,7 @@ fun Ring(fraction: Float, color: Color = Color.Unspecified, modifier: Modifier =
             val o = Offset(s / 2, s / 2)
             val sz = Size(size.width - s, size.height - s)
             drawArc(st.track, 0f, 360f, false, o, sz, style = Stroke(s))
+            glowArc(st, tone, -90f, 360f * f, o, sz, s)
             drawArc(tone, -90f, 360f * f, false, o, sz, style = Stroke(s, cap = StrokeCap.Round))
         }
         content()
@@ -153,7 +154,8 @@ fun Ring(fraction: Float, color: Color = Color.Unspecified, modifier: Modifier =
 @Composable
 fun Heatmap(levels: List<Int>, rows: Int, modifier: Modifier = Modifier, highlight: Int = -1) {
     val pal = chartPalette()
-    val ring = stillInk().now
+    val st = stillInk()
+    val ring = st.now
     Canvas(modifier) {
         val cols = (levels.size + rows - 1) / rows
         val gap = 3.dp.toPx()
@@ -163,7 +165,8 @@ fun Heatmap(levels: List<Int>, rows: Int, modifier: Modifier = Modifier, highlig
             // 负数是对齐星期的补位格 (如按年看时上一年的几天), 留空不画
             if (lv < 0) return@forEachIndexed
             val at = Offset((i / rows) * (cell + gap), (i % rows) * (cell + gap))
-            drawRoundRect(pal.heatOf(lv), at, Size(cell, cell), r)
+            if (lv >= HEAT_GLOW_LEVEL) trendGlow(st, at, Size(cell, cell), st.heat(lv, pal), r)
+            drawRoundRect(st.heat(lv, pal), at, Size(cell, cell), r)
             if (i == highlight) drawRoundRect(ring, at - Offset(1.5f, 1.5f), Size(cell + 3f, cell + 3f), r, style = Stroke(1.dp.toPx()))
         }
     }
@@ -187,7 +190,7 @@ fun UsageBar(label: String, used: Float, total: Float, unit: String, modifier: M
 }
 
 /**
- * 占用条: 一根连续细条, 圆头, 空轨打底 (静); 正常是历史线灰, 到 [Still.WARN] 警告, 到 [Still.CRIT] 严重, color 给了警告 / 严重色时用它;
+ * 占用条: 一根连续细条, 圆头, 空轨打底 (静); 正常平时是历史线灰, 荧光时是线色带光晕, 到 [Still.WARN] 警告, 到 [Still.CRIT] 严重, color 给了警告 / 严重色时用它;
  * strong 是重点条 (6dp, 否则 4dp); 数值变化时平滑过去。要给人看具体数时用 [UsageBar]。
  */
 @Composable
@@ -199,6 +202,10 @@ fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = Color.U
     Canvas(modifier.height(if (strong) Still.BAR_STRONG else Still.BAR)) {
         val r = CornerRadius(size.height / 2)
         drawRoundRect(st.track, cornerRadius = r)
-        if (shown > 0f) drawRoundRect(tone, size = Size((size.width * shown).coerceAtLeast(size.height), size.height), cornerRadius = r)
+        if (shown > 0f) {
+            val fill = Size((size.width * shown).coerceAtLeast(size.height), size.height)
+            trendGlow(st, Offset.Zero, fill, tone, r)
+            drawRoundRect(tone, size = fill, cornerRadius = r)
+        }
     }
 }

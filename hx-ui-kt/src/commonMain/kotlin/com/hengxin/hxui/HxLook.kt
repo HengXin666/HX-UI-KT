@@ -37,7 +37,7 @@ enum class HxFontFace(val label: String) {
     Geist("Geist"),
 }
 
-/** 折线 / 面积 / 火花线 / 亮柱的画法。 */
+/** 数据图的画法: 折线, 面积, 火花线, 柱, 条, 环, 泳道, 热力格。 */
 enum class ChartStyle(val label: String) {
     /** 荧光: 线色模糊光晕两层 + 本色线 + 提亮的芯, 现在点带光晕, 线下三段渐变面。 */
     Glow("荧光"),
@@ -146,7 +146,7 @@ fun HxLookSettings(
             KitRow("字体", sub = "西文与数字; 中文跟系统", end = {
                 StillSegment(HxFontFace.entries, look.font, { it.label }, { onChange(look.copy(font = it)) })
             })
-            KitRow("线条风格", sub = "折线, 面积, 火花线, 亮柱", end = {
+            KitRow("线条风格", sub = "全部图表: 线, 柱, 条, 环, 热力格", end = {
                 StillSegment(ChartStyle.entries, look.chart, { it.label }, { onChange(look.copy(chart = it)) })
             })
             KitRow("线条颜色", sub = HxTint.label(look.tint) + " · 过线仍是警告 / 严重色", below = {

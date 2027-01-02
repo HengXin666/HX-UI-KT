@@ -55,6 +55,8 @@ class StillInk(
     val glow: Boolean = false,
     /** 深色底; 浅色底上光晕减弱, 不加白芯。 */
     val dark: Boolean = true,
+    /** 分类色 ([ChartPalette.hues], 已对底补对比度): 荧光时多系列, 堆叠段, 泳道按它着色。 */
+    private val hues: List<Color> = emptyList(),
 ) {
     fun isWarn(c: Color): Boolean = c in warns
     fun isCrit(c: Color): Boolean = c in crits
@@ -73,14 +75,34 @@ class StillInk(
     /** 走势线的颜色: 给了语义色用它, 否则 [trend]。 */
     fun trendOf(c: Color): Color = of(c, trend)
 
-    /** 堆叠段与多系列的第 i 个: 语义色原样, 其余按灰阶由亮到暗。 */
-    fun part(i: Int, c: Color = Color.Unspecified): Color = of(c, ramp[((i % ramp.size) + ramp.size) % ramp.size])
+    private fun hueOf(i: Int): Color? = hues.takeIf { glow && it.isNotEmpty() }?.let { it[((i % it.size) + it.size) % it.size] }
 
-    /** 用量条的颜色: 正常是历史线灰, 过线换语义色。 */
+    /** 堆叠段与多系列的第 i 个: 语义色原样, 其余平时按灰阶由亮到暗, 荧光时按分类色 ([ChartPalette.hues])。 */
+    fun part(i: Int, c: Color = Color.Unspecified): Color = of(c, hueOf(i) ?: ramp[((i % ramp.size) + ramp.size) % ramp.size])
+
+    /** 共 n 段 (堆叠, 占比, 环) 里的第 k 段: 荧光时只有一段就用线色 [trend] (同折线), 多段按分类色; 平时同 [part]。 */
+    fun series(k: Int, n: Int, c: Color = Color.Unspecified): Color = if (glow && n <= 1) trendOf(c) else part(k, c)
+
+    /** 数据记号 (条, 环, 格) 的正常色: 语义色原样, 否则平时是历史线灰, 荧光时是线色 [trend]。 */
+    fun mark(c: Color = Color.Unspecified): Color = of(c, if (glow) trend else line)
+
+    /** 时间轴第 i 条泳道的段色: 平时是中性灰 [lane], 荧光时按分类色。 */
+    fun laneOf(i: Int): Color = hueOf(i) ?: lane
+
+    /** 柱图里的历史柱: 平时 [hist] 深灰, 荧光时线色压暗 ([ChartGlow.HIST_A])。 */
+    val barHist: Color get() = if (glow) trend.copy(alpha = ChartGlow.HIST_A) else hist
+
+    /** 柱图里按住读的那根 (不是现在那根): 平时 [line], 荧光时线色半亮 ([ChartGlow.FOCUS_A])。 */
+    val barFocus: Color get() = if (glow) trend.copy(alpha = ChartGlow.FOCUS_A) else line
+
+    /** 热力格第 level 级: 平时是空格到主字色的灰阶 (pal), 荧光时空格到线色 [trend]。 */
+    fun heat(level: Int, pal: ChartPalette): Color = if (!glow || level <= 0) pal.heatOf(level) else heatTint(pal.heatOf(0), trend, level)
+
+    /** 用量条的颜色: 正常平时是历史线灰, 荧光时是线色 [trend]; 过线换语义色。 */
     fun level(fraction: Float, lowerIsWorse: Boolean = false): Color = when (stillToneOf(fraction, lowerIsWorse)) {
         DataTone.Critical -> crit
         DataTone.Warn -> warn
-        else -> line
+        else -> mark()
     }
 
     /**
@@ -109,26 +131,30 @@ fun stillInk(): StillInk {
     val dark = Aioa.tokens.dark
     val glass = LocalLiuli.current
     val look = LocalHxLook.current
-    return remember(c, ink, pal, dark, glass, look.chart, look.tint) {
-        val base = c.surface
-        fun gray(k: Float) = ink.fix(lerp(base, c.text, k))
-        val warn = ink.fix(c.warning)
-        val crit = ink.fix(c.danger)
-        StillInk(
-            hist = gray(Still.HIST), line = ink.fix(c.textSecondary), now = ink.text(c.text), track = if (glass) ink.track else c.surfaceHigh,
-            label = ink.text(c.textTertiary), hair = if (c.hairline.alpha > 0f) c.hairline else ink.grid, lane = gray(Still.LANE_K),
-            warn = warn, crit = crit, ramp = Still.RAMP.map(::gray),
-            warns = setOf(c.warning, warn, pal.warning, ink.text(c.warning)),
-            crits = setOf(c.danger, crit, pal.danger, ink.text(c.danger)),
-            trend = when {
-                look.chart == ChartStyle.Plain -> ink.fix(c.textSecondary)
-                look.tint == Color.Unspecified -> ink.text(c.text)
-                else -> ensureContrast(ink.fix(look.tint), listOf(c.background, c.surface), dark)
-            },
-            glow = look.chart == ChartStyle.Glow,
-            dark = dark,
-        )
-    }
+    return remember(c, ink, pal, dark, glass, look.chart, look.tint) { stillInkOf(c, ink, pal, dark, glass, look) }
+}
+
+/** [stillInk] 的算法: 主题色, 图表墨色, 调色板, 深浅, 是否在玻璃上, 用户外观 (线条风格与颜色) → 静墨色。 */
+fun stillInkOf(c: AioaColors, ink: ChartInk, pal: ChartPalette, dark: Boolean, glass: Boolean, look: HxLook): StillInk {
+    val base = c.surface
+    fun gray(k: Float) = ink.fix(lerp(base, c.text, k))
+    val warn = ink.fix(c.warning)
+    val crit = ink.fix(c.danger)
+    return StillInk(
+        hist = gray(Still.HIST), line = ink.fix(c.textSecondary), now = ink.text(c.text), track = if (glass) ink.track else c.surfaceHigh,
+        label = ink.text(c.textTertiary), hair = if (c.hairline.alpha > 0f) c.hairline else ink.grid, lane = gray(Still.LANE_K),
+        warn = warn, crit = crit, ramp = Still.RAMP.map(::gray),
+        warns = setOf(c.warning, warn, pal.warning, ink.text(c.warning)),
+        crits = setOf(c.danger, crit, pal.danger, ink.text(c.danger)),
+        trend = when {
+            look.chart == ChartStyle.Plain -> ink.fix(c.textSecondary)
+            look.tint == Color.Unspecified -> ink.text(c.text)
+            else -> ensureContrast(ink.fix(look.tint), listOf(c.background, c.surface), dark)
+        },
+        glow = look.chart == ChartStyle.Glow,
+        dark = dark,
+        hues = pal.hues,
+    )
 }
 
 /** "现在" 点: 实心 3.2dp + 外圈 6dp 的淡描边 (新稿的 spark 末点)。 */
