@@ -29,7 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextMeasurer
@@ -77,14 +79,12 @@ object StatTrend {
     /** 纵轴上下各留值域的 18% (展板 v6: 值域 ±4), 线不贴顶贴底。 */
     const val PAD_FRAC = 0.18f
 
-    /** 细纵轴: 刻度字 10sp 三级字, 贴卡右边 12dp, 字底离发丝线 2dp; 最多 3 条刻度。 */
+    /** 细纵轴: 刻度字 10sp 次字色 (三级字在卡面上对比不到 3:1, 看不清), 贴卡右边 12dp, 字底离发丝线 2dp; 最多 3 条刻度。 */
     const val Y_SP = 10f
     val Y_INSET = 12.dp
     val Y_GAP = 2.dp
     const val Y_MAX_TICKS = 3
 
-    /** B 的刻度字压在走势上, 再淡一档 (三级字 x 0.7), 不和左上的数字抢。 */
-    const val B_Y_ALPHA = 0.7f
 
     /** 读数浮标: 11sp, 左右 8 / 上下 3dp 的胶囊, 离点 10dp, 离卡边至少 6dp。 */
     const val TAG_SP = 11f
@@ -99,6 +99,7 @@ object StatTrend {
  * 不给 layout 就按用户设置 ([LocalHxLook] 的 stat)。线按线条风格与颜色画; [color] 只认警告 / 严重色, [tone] 过线时给数字和线上语义色。
  * 按住或横拖读数 (桌面鼠标悬停即读): 竖线与点跟手, 点旁一个浮标写 "值 · 时刻" (夹在卡内), 大数字换成那一刻的值 (逐位滚动), 说明换成 [at] 给的时刻; 松手或移开回到现在。[pinned] 固定读第几个点 (截图用)。
  * [yAxis] (默认跟 [LocalHxLook] 的 axis) 画细纵轴: 2 到 3 条整刻度发丝线, 刻度字贴在卡内右边 (如 25% / 50%, 10k), [yFmt] 可自定刻度字。
+ * [values], [value], [fmt] 必须同一个口径与单位 ([unit]): 大数字是百分比时走势也要先折成百分比, 否则按住读数会写出 "5000%" 一类的数。
  */
 @Composable
 fun StatTrendCard(
@@ -142,7 +143,7 @@ fun StatTrendCard(
     var lastRead by remember { mutableStateOf(values.lastIndex) }
     if (active != null) lastRead = active.coerceIn(0, values.lastIndex)
     val tagAlpha by animateFloatAsState(if (active != null) 1f else 0f, hxSpec(if (active != null) HxMotion.fadeInFast() else HxMotion.fadeOutFast()), label = "statTag")
-    val sideRows = side ?: listOf("峰值" to fmt(values.max()) + unit.trim(), "均值" to fmt(values.average().toFloat()) + unit.trim())
+    val sideRows = side ?: listOf("峰值" to statUnitText(fmt(values.max()), unit), "均值" to statUnitText(fmt(values.average().toFloat()), unit))
     val num = tone.color()
 
     @Composable
@@ -175,14 +176,14 @@ fun StatTrendCard(
         drawPath(area, st.fade(line, pts.minOf { it.y }, size.height))
         trendLine(st, path, line)
         trendDot(st, pts.last(), dot)
-        statYLabels(tm, ticks, tickY, yFmt ?: { statAxisFmt(it, unit) }, c.textTertiary.copy(alpha = c.textTertiary.alpha * if (backdrop) StatTrend.B_Y_ALPHA else 1f), c.surface, pts.last())
+        statYLabels(tm, ticks, tickY, yFmt ?: { statAxisFmt(it, unit) }, statAxisInk(c), c.surface, pts.last())
         active?.takeIf { it != values.lastIndex }?.let { i ->
             drawLine(st.now.copy(alpha = 0.5f), Offset(pts[i].x, t - 4.dp.toPx()), Offset(pts[i].x, size.height), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
             trendDot(st, pts[i], dot)
         }
         if (tagAlpha > 0f) {
             val i = lastRead.coerceIn(0, values.lastIndex)
-            val text = listOfNotNull(fmt(values[i]) + unit.trim(), at?.invoke(i)?.takeIf { it.isNotEmpty() }).joinToString(" · ")
+            val text = listOfNotNull(statUnitText(fmt(values[i]), unit), at?.invoke(i)?.takeIf { it.isNotEmpty() }).joinToString(" · ")
             statTag(tm, pts[i], text, c.text, c.background, tagAlpha, if (backdrop) t else 0f)
         }
     }
@@ -248,16 +249,44 @@ fun statTicks(lo: Float, hi: Float, max: Int = StatTrend.Y_MAX_TICKS): List<Floa
 // 0.1 + 0.2 这类浮点误差收回到步长的整数倍
 private fun snap(v: Float, step: Float): Float = ((v / step).roundToInt() * step).let { if (abs(it) < step * 1e-3f) 0f else it }
 
-/** 刻度字: 千以上写 k / M (10k, 1.5M), 小于 1 的步长留一位小数; 单位短 (%, ms) 时跟在数后, 长单位不写 (说明里有)。 */
-fun statAxisFmt(v: Float, unit: String = ""): String {
+/** 缩写数: 千以上写 k / M (10k, 1.5M), 其余一位小数 (整数不带 ".0")。 */
+fun statCompact(v: Float): String {
     val a = abs(v)
-    val num = when {
+    return when {
         a >= 1_000_000f -> trendFmt(v / 1_000_000f) + "M"
         a >= 1_000f -> trendFmt(v / 1_000f) + "k"
         else -> trendFmt(v)
     }
+}
+
+/** 刻度字: [statCompact]; 符号单位与短西文单位 (%, °C, ms) 紧跟在数后, 中文和长单位不写 (数字旁与说明里有)。 */
+fun statAxisFmt(v: Float, unit: String = ""): String {
     val u = unit.trim()
-    return if (u.isNotEmpty() && u.length <= 2) num + u else num
+    val num = statCompact(v)
+    return if (u.isNotEmpty() && u.length <= 2 && u.none { it.code > 0x2FF && it != '°' && it != '‰' }) num + u else num
+}
+
+/** 数 + 单位写成一串 (浮标, 峰值 / 均值): % ° ‰ 紧跟, 其余单位隔一个空格 ("3.2k 请求", "12.5 GB-s")。 */
+fun statUnitText(num: String, unit: String): String {
+    val u = unit.trim()
+    return when {
+        u.isEmpty() -> num
+        u[0] == '%' || u[0] == '°' || u[0] == '‰' -> num + u
+        else -> "$num $u"
+    }
+}
+
+/** 刻度字对卡面的最低对比 (10sp 小字, 按 WCAG 正文 4.5:1)。 */
+const val STAT_AXIS_CONTRAST = 4.5f
+
+/** 纵轴刻度字色: 次字色 (三级字只有约 2.4 到 3:1); 皮肤的次字色对卡面不到 [STAT_AXIS_CONTRAST] 时往主字色靠, 到够为止。 */
+fun statAxisInk(c: AioaColors): Color {
+    val bg = c.surface
+    for (k in 0..10) {
+        val ink = lerp(c.textSecondary, c.text, k / 10f).compositeOver(bg)
+        if (contrastOf(ink, bg) >= STAT_AXIS_CONTRAST) return ink
+    }
+    return c.text
 }
 
 /** 纵轴的发丝横线, 铺满卡宽, 画在走势下面; backdrop (B) 从左往右渐显, 左上压着数字与说明的那段不画线。 */
