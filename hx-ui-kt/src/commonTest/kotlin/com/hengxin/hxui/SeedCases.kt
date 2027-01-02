@@ -1,6 +1,6 @@
 package com.hengxin.hxui
 
-// 由 tools/gen-tokens.mjs 从 tokens/hx-ui-2.33.0/seed-cases.json (HX-UI 2.33.0 src/hooks/seed-theme.ts 算出) 生成, 请勿手改
+// 由 tools/gen-tokens.mjs 从 tokens/hx-ui-2.34.0/seed-cases.json (HX-UI 2.34.0 src/hooks/seed-theme.ts 算出) 生成, 请勿手改
 
 class SeedCase(val name: String, val input: HxSeedInput?, val contrast: Double, val mode: String, val seeds: Map<String, String>, val tokens: Map<String, String>, val failed: Int)
 

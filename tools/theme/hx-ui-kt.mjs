@@ -23,6 +23,8 @@ export function tokensKt(t, skin) {
   const radius = Object.entries(t.radius).map(([k, v]) => `        val ${ident(k)} = ${v}.dp`);
   const dur = Object.entries(t.motion.duration).map(([k, v]) => `        const val ${ident(k)} = ${v}`);
   const ease = Object.entries(t.motion.easing).map(([k, v]) => `        val ${ident(k)} = CubicBezierEasing(${v.map((x) => `${x}f`).join(", ")})`);
+  if (!t.motion.spring) throw new Error(`HX-UI ${t.version} 没有 motion.spring, 要 2.34.0 起`);
+  const springs = Object.entries(t.motion.spring).map(([k, v]) => `        val ${ident(k)} = HxSpringToken(${num(v.response)}f, ${num(v.dampingRatio)}f)`);
   return [
     "package com.hengxin.hxui",
     "",
@@ -30,8 +32,15 @@ export function tokensKt(t, skin) {
     "import androidx.compose.runtime.Immutable",
     "import androidx.compose.ui.graphics.Color",
     "import androidx.compose.ui.unit.dp",
+    "import kotlin.math.PI",
     "",
     `// ${HEADER}`,
+    "",
+    "/** 弹簧令牌 (tokens.json motion.spring): response 是无阻尼周期 (秒), dampingRatio 是阻尼比; Compose 的 stiffness = (2π / response)²。 */",
+    "@Immutable",
+    "data class HxSpringToken(val response: Float, val dampingRatio: Float) {",
+    "    val stiffness: Float get() = (2f * PI.toFloat() / response).let { it * it }",
+    "}",
     "",
     "/** HX-UI 的一套语义色 (与 shadcn 变量同名, 驼峰)。 */",
     "@Immutable",
@@ -54,6 +63,9 @@ export function tokensKt(t, skin) {
     "    }",
     "    object Easing {",
     ...ease,
+    "    }",
+    "    object Spring {",
+    ...springs,
     "    }",
     ...typeRows(t),
     "}",
@@ -173,7 +185,7 @@ export function variantsKt(c) {
 }
 
 // HX-UI-KT 的令牌只认这一版 HX-UI (#1107): 升 HX-UI 先在这里改, 重新生成并对过截图, 抽成独立仓后随它发版
-export const KT_HX_UI = "2.33.0";
+export const KT_HX_UI = "2.34.0";
 
 /** 锁文件, Web 依赖与装上的 HX-UI 是同一个版本, 也是 HX-UI-KT 认的版本。 */
 export function lockErrors(lock, webPkg, tokens) {
